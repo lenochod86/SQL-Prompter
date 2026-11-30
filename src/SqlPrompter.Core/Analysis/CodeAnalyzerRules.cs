@@ -95,9 +95,15 @@ namespace SqlPrompter.Core.Analysis
             var result = new bool[tokens.Count];
             var saved = new Stack<bool>();
             var inCondition = false;
+            var starts = new HashSet<int>(StatementSplitter.Split(tokens));
             for (var i = 0; i < tokens.Count; i++)
             {
                 var token = tokens[i];
+                if (starts.Contains(i))
+                {
+                    inCondition = false;
+                }
+
                 result[i] = inCondition;
                 if (token.Kind == TokenKind.OpenParen)
                 {
@@ -226,9 +232,13 @@ namespace SqlPrompter.Core.Analysis
             "UNION", "EXCEPT", "INTERSECT",
         };
 
+        /// <summary>INNER MERGE JOIN: MERGE is a join hint here, not a statement.</summary>
+        private static bool IsMergeJoinHint(List<Token> tokens, int i) => tokens[i].IsWord("MERGE") && i + 1 < tokens.Count && tokens[i + 1].IsWord("JOIN");
+
         /// <summary>SELECT TOP n ... without ORDER BY (outside EXISTS and a UNION): the rows returned are arbitrary.</summary>
         private static void FindTopWithoutOrderBy(List<Token> tokens, SqlPrompter.Core.Model.IDatabaseMetadata metadata, List<CodeIssue> issues)
         {
+            var ends = StatementSplitter.Ends(tokens);
             for (var i = 0; i + 2 < tokens.Count; i++)
             {
                 if (!tokens[i].IsWord("SELECT") || !tokens[i + 1].IsWord("TOP"))
@@ -251,8 +261,8 @@ namespace SqlPrompter.Core.Analysis
                 var depth = 0;
                 var ordered = false;
                 var done = false;
-                var blockEnd = tokens.Count;
-                for (var j = topEnd + 1; j < tokens.Count && !done; j++)
+                var blockEnd = ends[i];
+                for (var j = topEnd + 1; j < ends[i] && !done; j++)
                 {
                     var t = tokens[j];
                     blockEnd = j + 1;
@@ -278,7 +288,7 @@ namespace SqlPrompter.Core.Analysis
                         ordered = true;
                         done = true;
                     }
-                    else if (depth == 0 && t.Kind == TokenKind.Word && EndsABlock.Contains(t.Text) && !(t.IsWord("SELECT") && j > 0 && tokens[j - 1].IsWord("INTO")))
+                    else if (depth == 0 && t.Kind == TokenKind.Word && EndsABlock.Contains(t.Text) && !IsMergeJoinHint(tokens, j) && !(t.IsWord("SELECT") && j > 0 && tokens[j - 1].IsWord("INTO")))
                     {
                         // UNION and friends: the ORDER BY of the whole query decides; a new statement ends the block.
                         ordered = t.IsWord("UNION") || t.IsWord("EXCEPT") || t.IsWord("INTERSECT");
@@ -376,6 +386,7 @@ namespace SqlPrompter.Core.Analysis
         /// <summary>FROM a, b: the tables are joined in the WHERE clause; JOIN ... ON says what is meant.</summary>
         private static void FindOldStyleJoin(string script, List<Token> tokens, List<CodeIssue> issues)
         {
+            var ends = StatementSplitter.Ends(tokens);
             for (var i = 0; i < tokens.Count; i++)
             {
                 if (!tokens[i].IsWord("FROM") || (i > 0 && tokens[i - 1].IsWord("DELETE")))
@@ -384,7 +395,7 @@ namespace SqlPrompter.Core.Analysis
                 }
 
                 var depth = 0;
-                for (var j = i + 1; j < tokens.Count; j++)
+                for (var j = i + 1; j < ends[i]; j++)
                 {
                     var t = tokens[j];
                     if (t.Kind == TokenKind.OpenParen)
@@ -409,7 +420,7 @@ namespace SqlPrompter.Core.Analysis
                     else if (depth == 0 && t.Kind == TokenKind.Comma)
                     {
                         issues.Add(new CodeIssue(CodeIssueKind.OldStyleJoin, CodeIssueSeverity.Hint, t.Start, t.End - t.Start,
-                            "A comma between tables is an old-style join; use JOIN ... ON so that the condition cannot be forgotten.", OldJoinFix(script, tokens, j)));
+                            "A comma between tables is an old-style join; use JOIN ... ON so that the condition cannot be forgotten.", OldJoinFix(script, tokens, j, ends[i])));
                         break;
                     }
                 }

@@ -28,6 +28,7 @@ namespace SqlPrompter.Core.Analysis
                 return;
             }
 
+            var ends = StatementSplitter.Ends(tokens);
             for (var i = 0; i < tokens.Count; i++)
             {
                 if (!tokens[i].IsWord("SELECT"))
@@ -35,7 +36,7 @@ namespace SqlPrompter.Core.Analysis
                     continue;
                 }
 
-                var sources = ResolveSources(tokens, i, metadata, out var from, out var end);
+                var sources = ResolveSources(tokens, i, ends[i], metadata, out var from, out var end);
                 if (sources == null || sources.Count == 0)
                 {
                     continue;
@@ -57,12 +58,12 @@ namespace SqlPrompter.Core.Analysis
         /// The tables of the FROM clause (with JOINs and commas) of the SELECT at <paramref name="select"/> with their loaded columns; null when there is a source that is
         /// not a plain table, an unknown table or one whose columns are not loaded. <paramref name="end"/> is the end of the SELECT (exclusive).
         /// </summary>
-        private static List<ResolvedSource> ResolveSources(List<Token> tokens, int select, IDatabaseMetadata metadata, out int from, out int end)
+        private static List<ResolvedSource> ResolveSources(List<Token> tokens, int select, int statementEnd, IDatabaseMetadata metadata, out int from, out int end)
         {
             from = -1;
-            end = tokens.Count;
+            end = statementEnd;
             var depth = 0;
-            for (var j = select + 1; j < tokens.Count; j++)
+            for (var j = select + 1; j < statementEnd; j++)
             {
                 var t = tokens[j];
                 if (t.Kind == TokenKind.OpenParen)

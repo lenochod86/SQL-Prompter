@@ -307,7 +307,7 @@ namespace SqlPrompter.Core.Analysis
             public string Text;
         }
 
-        private static CodeFix OldJoinFix(string script, List<Token> tokens, int commaIndex)
+        private static CodeFix OldJoinFix(string script, List<Token> tokens, int commaIndex, int statementEnd)
         {
             // The FROM that owns the comma.
             var fromIndex = -1;
@@ -344,9 +344,9 @@ namespace SqlPrompter.Core.Analysis
             var j = start;
             depth = 0;
             var whereIndex = -1;
-            for (; j <= tokens.Count; j++)
+            for (; j <= statementEnd; j++)
             {
-                var atEnd = j == tokens.Count;
+                var atEnd = j == statementEnd;
                 var t = atEnd ? null : tokens[j];
                 if (!atEnd && t.Kind == TokenKind.OpenParen)
                 {
@@ -394,9 +394,9 @@ namespace SqlPrompter.Core.Analysis
                 depth = 0;
                 var from = k;
                 var between = false;
-                for (; k <= tokens.Count; k++)
+                for (; k <= statementEnd; k++)
                 {
-                    var atEnd = k == tokens.Count;
+                    var atEnd = k == statementEnd;
                     var t = atEnd ? null : tokens[k];
                     var ends = atEnd || t.Kind == TokenKind.Semicolon || (depth == 0 && t.Kind == TokenKind.CloseParen) || (depth == 0 && t.Kind == TokenKind.Word && EndsWhere.Contains(t.Text));
                     if (!atEnd && t.Kind == TokenKind.OpenParen)
