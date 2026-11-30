@@ -123,6 +123,23 @@ namespace SqlPrompter.Core.Analysis
             return bounds;
         }
 
+        /// <summary>For every token the end (exclusive) of its statement: a rule that scans forward must not run into the next one (#556).</summary>
+        public static int[] Ends(IReadOnlyList<Token> tokens)
+        {
+            var ends = new int[tokens.Count];
+            var bounds = Split(tokens);
+            for (var b = 0; b < bounds.Count; b++)
+            {
+                var end = b + 1 < bounds.Count ? bounds[b + 1] : tokens.Count;
+                for (var k = bounds[b]; k < end; k++)
+                {
+                    ends[k] = end;
+                }
+            }
+
+            return ends;
+        }
+
         private static bool IsBoundary(IReadOnlyList<Token> tokens, int i, State state)
         {
             var token = tokens[i];
@@ -164,7 +181,8 @@ namespace SqlPrompter.Core.Analysis
                         return false;
                     }
 
-                    if (head == "MERGE" || head == "GRANT" || head == "DENY" || head == "REVOKE")
+                    // INNER MERGE JOIN is a join hint.
+                    if (head == "MERGE" || head == "GRANT" || head == "DENY" || head == "REVOKE" || (i + 1 < tokens.Count && tokens[i + 1].IsWord("JOIN")))
                     {
                         return false;
                     }

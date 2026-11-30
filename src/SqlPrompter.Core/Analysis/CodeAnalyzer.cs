@@ -255,9 +255,15 @@ namespace SqlPrompter.Core.Analysis
         {
             var saved = new Stack<bool>();
             var inCondition = false;
+            var starts = new HashSet<int>(StatementSplitter.Split(tokens));
             for (var i = 0; i < tokens.Count; i++)
             {
                 var token = tokens[i];
+                if (starts.Contains(i))
+                {
+                    inCondition = false;
+                }
+
                 if (token.Kind == TokenKind.OpenParen)
                 {
                     saved.Push(inCondition);
@@ -333,6 +339,7 @@ namespace SqlPrompter.Core.Analysis
         /// <summary>A JOIN needs ON, except CROSS JOIN.</summary>
         private static void FindJoinWithoutOn(List<Token> tokens, List<CodeIssue> issues)
         {
+            var ends = StatementSplitter.Ends(tokens);
             for (var i = 0; i < tokens.Count; i++)
             {
                 if (!tokens[i].IsWord("JOIN") || (i > 0 && tokens[i - 1].IsWord("CROSS")))
@@ -342,7 +349,7 @@ namespace SqlPrompter.Core.Analysis
 
                 var depth = 0;
                 var found = false;
-                for (var j = i + 1; j < tokens.Count && !found; j++)
+                for (var j = i + 1; j < ends[i] && !found; j++)
                 {
                     var token = tokens[j];
                     if (token.Kind == TokenKind.OpenParen)
@@ -491,6 +498,7 @@ namespace SqlPrompter.Core.Analysis
         /// <summary><c>SELECT *</c> and <c>alias.*</c> in a select list (not <c>COUNT(*)</c> and not <c>EXISTS (SELECT *</c>).</summary>
         private static void FindSelectStar(List<Token> tokens, List<CodeIssue> issues)
         {
+            var ends = StatementSplitter.Ends(tokens);
             for (var i = 1; i < tokens.Count; i++)
             {
                 var token = tokens[i];
@@ -501,7 +509,7 @@ namespace SqlPrompter.Core.Analysis
 
                 var previous = tokens[i - 1];
                 var next = i + 1 < tokens.Count ? tokens[i + 1] : null;
-                bool endsItem = next == null || next.Kind == TokenKind.Comma || next.Kind == TokenKind.CloseParen || next.Kind == TokenKind.Semicolon ||
+                bool endsItem = next == null || ends[i] == i + 1 || next.Kind == TokenKind.Comma || next.Kind == TokenKind.CloseParen || next.Kind == TokenKind.Semicolon ||
                     (next.Kind == TokenKind.Word && StopsItem.Contains(next.Text));
                 bool inList;
                 if (!endsItem)

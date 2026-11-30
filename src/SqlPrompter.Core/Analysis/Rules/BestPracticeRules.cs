@@ -187,11 +187,12 @@ namespace SqlPrompter.Core.Analysis
         {
             var depth = c.Depth[from - 1];
             var itemStart = from;
-            for (var i = from; i <= c.T.Count; i++)
+            var statementEnd = c.StatementAt(from - 1)[1];
+            for (var i = from; i <= statementEnd; i++)
             {
-                var end = i == c.T.Count || (c.Depth[i] == depth && (c.IsKind(i, TokenKind.Comma) || c.IsKind(i, TokenKind.Semicolon) || c.IsKind(i, TokenKind.CloseParen) ||
+                var end = i == statementEnd || (c.Depth[i] == depth && (c.IsKind(i, TokenKind.Comma) || c.IsKind(i, TokenKind.Semicolon) || c.IsKind(i, TokenKind.CloseParen) ||
                     (c.T[i].Kind == TokenKind.Word && (c.T[i].Upper == "OFFSET" || c.T[i].Upper == "FOR" || c.T[i].Upper == "OPTION" || c.T[i].Upper == "UNION" || c.T[i].Upper == "EXCEPT" || c.T[i].Upper == "INTERSECT" || c.T[i].Upper == "GO")))) ||
-                    (i < c.T.Count && c.Depth[i] < depth);
+                    c.Depth[i] < depth;
                 if (!end)
                 {
                     continue;
@@ -208,7 +209,7 @@ namespace SqlPrompter.Core.Analysis
                     c.Add(CodeIssueKind.BP002, c.T[itemStart], "ORDER BY " + c.T[itemStart].Text + " sorts by a constant position or value; name the column so the order survives a change of the select list.");
                 }
 
-                if (i == c.T.Count || !c.IsKind(i, TokenKind.Comma) || c.Depth[i] != depth)
+                if (i == statementEnd || !c.IsKind(i, TokenKind.Comma) || c.Depth[i] != depth)
                 {
                     return;
                 }
