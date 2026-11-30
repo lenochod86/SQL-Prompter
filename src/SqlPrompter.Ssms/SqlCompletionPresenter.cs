@@ -384,6 +384,39 @@ namespace SqlPrompter.Ssms
             return button;
         }
 
+        /// <summary>
+        /// Up (-1) or Down (1) in the list of the editor's completion session where the editor would not move: from the first row to the last and back (#557).
+        /// The suggestion item, when shown, is the first row. False when the key is left to the editor (a move inside the list, no session).
+        /// </summary>
+        public bool WrapSelection(int step)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!popup.IsOpen || ownerSession == null || ownerSession.IsDismissed || items.Count == 0)
+            {
+                return false;
+            }
+
+            // With soft selection the editor's Down makes the shown item the selected one; Up goes to the last.
+            if (soft && step > 0)
+            {
+                return false;
+            }
+
+            var first = showSuggestion ? 1 : 0;
+            var count = items.Count + first;
+            var current = soft ? -1 : suggestionSelected ? 0 : selected < 0 ? -1 : selected + first;
+            var target = SqlPrompter.Core.Completion.ListNavigation.Step(count, current, step);
+            var inside = current >= 0 && target == current + step;
+            if (target < 0 || inside)
+            {
+                return false;
+            }
+
+            var isSuggestion = target < first;
+            CompletionItemSelected?.Invoke(this, new CompletionItemSelectedEventArgs(isSuggestion ? suggestionItem : items[target - first].CompletionItem, suggestionItemSelected: isSuggestion));
+            return true;
+        }
+
         /// <summary>True while the popup is shown.</summary>
         public bool IsOpen => popup.IsOpen;
 
