@@ -1,0 +1,6 @@
+{
+  "name": "sql-prompter-issues",
+  "description": "Turns bug reports, wishes and screenshots into structured SQL Prompter GitHub issues.",
+  "version": "0.1.0",
+  "author": { "name": "lenochod86" }
+}

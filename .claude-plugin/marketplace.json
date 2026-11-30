@@ -1,0 +1,11 @@
+{
+  "name": "sql-prompter-tools",
+  "owner": { "name": "lenochod86" },
+  "plugins": [
+    {
+      "name": "sql-prompter-issues",
+      "source": "./plugins/sql-prompter-issues",
+      "description": "Turns bug reports, wishes and screenshots into structured SQL Prompter GitHub issues."
+    }
+  ]
+}

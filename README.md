@@ -82,6 +82,14 @@ Connect a window to a database with a few tables and try:
 | Run `ALTER TABLE dbo.NewTable ADD Name int`, then `SELECT * FROM dbo.NewTable n WHERE n.` | `Name` among the columns |
 | Window signed in with Entra ID | Keywords and functions, no tables or columns |
 
+## Claude Code plugin
+
+The repository is also a Claude Code plugin marketplace. The plugin `sql-prompter-issues` gives Claude the `create-issue` skill (bug reports and wishes become structured issues):
+
+```
+/plugin install sql-prompter-issues --marketplace lenochod86/SQL-Prompter
+```
+
 ## License
 
 The project will be released under the MIT license.
