@@ -64,6 +64,11 @@ namespace SqlPrompter.Ssms
         // The item that was selected when the items were replaced (a lazy load finished, #517): it stays selected when the new items still have it.
         private string keepSelected;
 
+        /// <summary>The user has chosen an item with Up or Down since the text last changed, so a list with soft selection now commits it with Enter.</summary>
+        private bool chosen;
+
+        private bool IsSoft => suggestions.SoftSelection && !chosen && !pickerMode;
+
         // The column picker.
         private bool pickerMode;
         private readonly HashSet<CompletionItem> checkedItems = new HashSet<CompletionItem>();
@@ -88,6 +93,7 @@ namespace SqlPrompter.Ssms
                     deleted = true;
                 }
 
+                chosen = false;
                 LookAgain();
             };
             view.Caret.PositionChanged += (s, e) => LookAgain();
@@ -490,7 +496,7 @@ namespace SqlPrompter.Ssms
             ThreadHelper.ThrowIfNotOnUIThread();
             presenter.CheckedItems = pickerMode ? checkedItems : null;
             presenter.SetFooter(CreateFooter());
-            presenter.Present(shown, shown, selected, suggestions.SoftSelection && !pickerMode, false, null, false, suggestions.Span);
+            presenter.Present(shown, shown, selected, IsSoft, false, null, false, suggestions.Span);
         }
 
         private ListFooter CreateFooter()
@@ -602,6 +608,7 @@ namespace SqlPrompter.Ssms
             }
 
             suggestions = null;
+            chosen = false;
             typingMode = false;
             pickerMode = false;
             presenter.CheckedItems = null;
@@ -671,7 +678,7 @@ namespace SqlPrompter.Ssms
                             InsertChecked();
                             handled = true;
                         }
-                        else if (suggestions.SoftSelection || shown.Count == 0)
+                        else if (IsSoft || shown.Count == 0)
                         {
                             Close();
                         }
@@ -742,7 +749,7 @@ namespace SqlPrompter.Ssms
                     return false;
                 }
 
-                if (!wordChar && suggestions.SoftSelection && shown.Count > 0 && c == ' ' && SettingsService.Current.Behavior.CommitOnSpace)
+                if (!wordChar && IsSoft && shown.Count > 0 && c == ' ' && SettingsService.Current.Behavior.CommitOnSpace)
                 {
                     var softResult = SoftSpace();
                     if (softResult.HasValue)
@@ -751,7 +758,7 @@ namespace SqlPrompter.Ssms
                     }
                 }
 
-                if (wordChar || suggestions.SoftSelection || shown.Count == 0)
+                if (wordChar || IsSoft || shown.Count == 0)
                 {
                     Close();
                     return false;
@@ -825,19 +832,16 @@ namespace SqlPrompter.Ssms
                 return;
             }
 
-            var direction = step < 0 ? -1 : 1;
-            var index = Math.Max(0, Math.Min(shown.Count - 1, selected + step));
-            // A heading is skipped.
-            while (index >= 0 && index < shown.Count && IsHeader(shown[index].CompletionItem))
-            {
-                index += direction;
-            }
-
-            if (index < 0 || index >= shown.Count)
+            // In a list with soft selection the first Up or Down makes a real selection: Down the first item, Up the last (#557).
+            var arrow = step == 1 || step == -1;
+            var from = arrow && IsSoft ? -1 : selected;
+            var index = ListNavigation.Step(shown.Count, from, step, i => IsHeader(shown[i].CompletionItem));
+            if (index < 0)
             {
                 return;
             }
 
+            chosen |= arrow;
             selected = index;
             Show();
         }

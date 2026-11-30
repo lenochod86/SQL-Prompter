@@ -103,7 +103,14 @@ namespace SqlPrompter.Ssms
                 }
             }
 
-            return list != null && list.IsOpen && list.OnKey(key);
+            if (list != null && list.IsOpen)
+            {
+                return list.OnKey(key);
+            }
+
+            // The editor's own session stops at the ends of its list; the presenter wraps there (#557).
+            var step = key == System.Windows.Input.Key.Down ? 1 : key == System.Windows.Input.Key.Up ? -1 : 0;
+            return step != 0 && view.Properties.TryGetProperty(typeof(SqlCompletionPresenter), out SqlCompletionPresenter presenter) && presenter.WrapSelection(step);
         }
 
         private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_' || c == '@' || c == '#';
