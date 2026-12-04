@@ -13,7 +13,7 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 55)]
+    [ProvideMenuResource("Menus.ctmenu", 56)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
@@ -65,6 +65,7 @@ namespace SqlPrompter.Ssms
         public const int ShowDependenciesId = 0x012F;
         public const int ReopenClosedTabId = 0x0130;
         public const int RenameQueryTabId = 0x0132;
+        public const int ReconnectTabsId = 0x013C;
         public const int OpenGridInExcelId = 0x0137;
         public const int CopyGridAsInListId = 0x0127;
         public const int CopyGridAsValuesId = 0x0128;
@@ -126,6 +127,7 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, ShowDependenciesId, SqlPrompter.Core.Editing.MenuCommandKind.ShowDependencies, () => ShowDependencies.Run(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, ReopenClosedTabId, SqlPrompter.Core.Editing.MenuCommandKind.ReopenClosedTab, () => tabSession?.ReopenClosedTab());
                 MenuState.Add(commands, CommandSet, RenameQueryTabId, SqlPrompter.Core.Editing.MenuCommandKind.RenameQueryTab, () => tabSession?.RenameActiveTab());
+                commands.AddCommand(new MenuCommand((s, e) => tabSession?.ReconnectTabs(), new CommandID(CommandSet, ReconnectTabsId)));
                 // An IN list holds the values of one column: the command is off while the selection of the grid covers several (#446). Decided every time a menu opens.
                 MenuState.Add(commands, CommandSet, CopyGridAsInListId, SqlPrompter.Core.Editing.MenuCommandKind.CopyGridAsInList, () => GridCommands.CopyAs(t => SqlPrompter.Core.Editing.GridFormats.AsInList(t), "an IN list"));
                 MenuState.Add(commands, CommandSet, OpenGridInExcelId, SqlPrompter.Core.Editing.MenuCommandKind.OpenGridInExcel, () => GridCommands.OpenInExcel());

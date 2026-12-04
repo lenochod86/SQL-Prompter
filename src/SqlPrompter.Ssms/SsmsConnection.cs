@@ -676,6 +676,16 @@ namespace SqlPrompter.Ssms
         public static bool ReconnectEditor(object editor, SavedTab tab, out string why)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            return ReconnectEditor(editor, tab, false, out why);
+        }
+
+        /// <summary>
+        /// As <see cref="ReconnectEditor(object, SavedTab, out string)"/>; with <paramref name="withoutPassword"/> a SQL login that has no password at hand is
+        /// connected without one, so that SSMS asks for it (the command Reconnect Tabs, #561).
+        /// </summary>
+        public static bool ReconnectEditor(object editor, SavedTab tab, bool withoutPassword, out string why)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
             why = null;
             var infoType = editor?.GetType().GetProperty("Connection")?.PropertyType;
             var setConnection = infoType == null ? null : editor.GetType().GetMethod("SetConnection", new[] { infoType });
@@ -694,7 +704,7 @@ namespace SqlPrompter.Ssms
                     known = FindRemembered(tab.Server, tab.Login, tab.Database);
                 }
 
-                if (known == null)
+                if (known == null && !withoutPassword)
                 {
                     why = "no password to connect with (no live connection and none remembered by SSMS)";
                     return false;
@@ -709,7 +719,7 @@ namespace SqlPrompter.Ssms
             if (sql)
             {
                 SetProperty(info, "UserName", tab.Login);
-                SetProperty(info, "Password", known.Password);
+                SetProperty(info, "Password", known?.Password);
             }
 
             LastSeenByServer.TryGetValue((tab.Server ?? string.Empty).ToUpperInvariant(), out var seen);
@@ -731,6 +741,60 @@ namespace SqlPrompter.Ssms
             // SetConnection alone the window stayed disconnected).
             setConnection.Invoke(editor, new[] { info });
             editor.GetType().GetMethod("Connect", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null)?.Invoke(editor, null);
+            return true;
+        }
+
+        /// <summary>
+        /// The connection a query window still holds (<c>SqlScriptEditorControl.Connection</c>), also while it is disconnected, as a saved tab (no password);
+        /// null when it holds none or one that cannot be reconnected (other authentication than Windows or a SQL login).
+        /// </summary>
+        public static SavedTab HeldConnection(object editor)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                return ToSavedTab(ParseInfo(editor?.GetType().GetProperty("Connection")?.GetValue(editor), false));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Reading the connection a window holds failed", ex);
+                return null;
+            }
+        }
+
+        /// <summary>A connection as a saved tab (server, database, login, encryption; never a password); null for an authentication that cannot be reconnected.</summary>
+        public static SavedTab ToSavedTab(ConnectionSettings connection)
+        {
+            if (connection == null || string.IsNullOrEmpty(connection.Server) ||
+                (connection.Authentication != AuthenticationKind.Windows && connection.Authentication != AuthenticationKind.SqlPassword))
+            {
+                return null;
+            }
+
+            return new SavedTab
+            {
+                Server = connection.Server,
+                Database = connection.Database,
+                Login = connection.Authentication == AuthenticationKind.SqlPassword ? connection.UserName : null,
+                Encrypt = connection.Encrypt,
+                TrustServerCertificate = connection.TrustServerCertificate,
+            };
+        }
+
+        /// <summary>
+        /// Connects a query window again with the connection it still holds (the one SSMS dropped), as running a query in it does: the non-public
+        /// <c>Connect()</c> of the editor control. Returns false when the window holds no connection or the method is missing.
+        /// </summary>
+        public static bool ConnectHeld(object editor)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var connect = editor?.GetType().GetMethod("Connect", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+            if (connect == null || editor.GetType().GetProperty("Connection")?.GetValue(editor) == null)
+            {
+                return false;
+            }
+
+            connect.Invoke(editor, null);
             return true;
         }
 

@@ -60,6 +60,15 @@
   <li>The same reconnection also happens for the tab in front when the computer resumes from sleep and the tab stayed disconnected.</li>
 </ul>
 
+<h2>Reconnect tabs</h2>
+<p><b>SQL Prompter &gt; Reconnect Tabs</b> connects again every open query tab that lost its connection, for example after the computer slept, the VPN dropped or the server restarted. SSMS marks such a tab <em>not connected</em> only after a query in it failed; the command tries every tab that is not connected and leaves the connected ones alone. Each tab gets the connection it had in this session (SSMS keeps it in the window), or the one it was restored with at start. The tab in front stays in front.</p>
+<ul>
+  <li>Windows authentication, and a SQL login whose password is at hand (another connected tab of the same server and login, or the password SSMS remembered), connect silently.</li>
+  <li>For a SQL login without a password SSMS opens its Connect dialog with the server and login filled in.</li>
+  <li>When a server cannot be reached, SSMS shows its error and the Connect dialog once; after you cancel, the other tabs of the same server and login are not tried again in that run.</li>
+  <li>The status bar then says how many tabs were reconnected, how many could not be and how many have no saved connection (a new window that never connected).</li>
+</ul>
+
 <h2>Reopen a closed tab</h2>
 <p><b>SQL Prompter &gt; Reopen Closed Query Tab</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> by default: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> is Go To File and <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is Template Explorer in SSMS, so the first free of the three is set) brings back the last closed tab with its text, name and, as in the restore, its connection. The <a href="quick-actions.html">quick actions</a> popup lists the last eight closed tabs (name or first line, server and database) to pick one. <em>Closed tabs to remember</em> (default 20) and <em>Remember a closed tab for</em> (hours, default 24; 0 keeps it until SSMS ends) limit the list; it lives until SSMS ends.</p>
 
