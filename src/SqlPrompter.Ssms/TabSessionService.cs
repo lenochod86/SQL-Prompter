@@ -50,6 +50,12 @@ namespace SqlPrompter.Ssms
         /// <summary>Tabs that were restored without a connection (a SQL login that could not be reconnected): what they had, by document, until they get a connection (#322).</summary>
         private readonly Dictionary<string, SavedTab> intended = new Dictionary<string, SavedTab>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>
+        /// The connection each open query tab was last seen with in this run, kept when the tab loses it (SSMS dropped it after a sleep or a lost VPN), so that
+        /// <see cref="ReconnectTabs"/> can connect it again (#561). Forgotten when the tab closes.
+        /// </summary>
+        private readonly Dictionary<string, SavedTab> lastConnections = new Dictionary<string, SavedTab>(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>The service of this SSMS instance (the commands and the quick actions reach it through this).</summary>
         public static TabSessionService Current { get; private set; }
 
@@ -633,6 +639,154 @@ namespace SqlPrompter.Ssms
             }
         }
 
+        private void RememberConnection(string document, ConnectionSettings connection)
+        {
+            var saved = SsmsConnection.ToSavedTab(connection);
+            if (!string.IsNullOrEmpty(document) && saved != null)
+            {
+                lastConnections[document] = saved;
+            }
+        }
+
+        /// <summary>
+        /// The command <i>Reconnect Tabs</i> (#561): every open query tab that is not connected and has a known connection is connected again, the tab in front
+        /// stays in front. The connection is the one the tab was last seen with in this run, the one its window still holds (SSMS keeps it when it drops a
+        /// broken connection) or the one it was restored for. A window that holds its connection is connected as running a query would (no prompt); otherwise
+        /// Windows authentication and SQL logins with a live or remembered password connect silently and a SQL login without one gets the Connect dialog
+        /// of SSMS. A server and login that fails (unreachable, dialog cancelled) is not tried again in the same run. Connected tabs are not touched.
+        /// </summary>
+        public void ReconnectTabs()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var run = new TabReconnectRun();
+            try
+            {
+                var main = System.Windows.Application.Current?.MainWindow;
+                if (main == null)
+                {
+                    return;
+                }
+
+                var handle = new System.Windows.Interop.WindowInteropHelper(main).Handle;
+                var front = dte.ActiveDocument;
+                // The tab in front first: when it is the only disconnected one, nothing else is activated.
+                var documents = new List<Document>();
+                foreach (Document document in dte.Documents)
+                {
+                    if (!IsQuery(document) || document.Windows.Count == 0 || IsClosedWindow(document))
+                    {
+                        continue;
+                    }
+
+                    if (front != null && string.Equals(document.FullName, front.FullName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        documents.Insert(0, document);
+                    }
+                    else
+                    {
+                        documents.Add(document);
+                    }
+                }
+
+                var activated = false;
+                foreach (var document in documents)
+                {
+                    var name = document.FullName;
+                    if (!ReferenceEquals(document, dte.ActiveDocument) && !string.Equals(name, dte.ActiveDocument?.FullName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        document.Activate();
+                        activated = true;
+                        Pump(150);
+                    }
+
+                    if (!WindowStatusColoring.TryGetFront(handle, out var connected, out _))
+                    {
+                        continue;
+                    }
+
+                    var editor = WindowStatusColoring.FrontEditor(handle);
+                    var held = connected ? null : SsmsConnection.HeldConnection(editor);
+                    lastConnections.TryGetValue(name, out var seen);
+                    intended.TryGetValue(name, out var restored);
+                    var connection = TabReconnectRun.ConnectionFor(seen, held, restored);
+                    if (run.Decide(connected, connection) != TabReconnectStep.Connect)
+                    {
+                        continue;
+                    }
+
+                    string why = null;
+                    var tried = held != null && string.Equals(held.Server, connection.Server, StringComparison.OrdinalIgnoreCase)
+                        ? SsmsConnection.ConnectHeld(editor)
+                        : SsmsConnection.ReconnectEditor(editor, connection, true, out why);
+                    var now = tried && WindowStatusColoring.TryGetFront(handle, out var after, out _) && after;
+                    run.Done(connection, now);
+                    var tabName = System.IO.Path.GetFileName(name);
+                    if (!now)
+                    {
+                        Log.Write("Reconnect Tabs: the tab " + tabName + " was not connected to " + connection.Server + (why != null ? ": " + why : " (unreachable, refused or cancelled)") + ".");
+                        continue;
+                    }
+
+                    intended.Remove(name);
+                    var live = SsmsConnection.GetActiveOfWindow();
+                    if (live != null)
+                    {
+                        connections[name] = live;
+                        RememberConnection(name, live);
+                    }
+
+                    if (ActiveEditor.GetView() is Microsoft.VisualStudio.Text.Editor.IWpfTextView view)
+                    {
+                        var text = view.TextBuffer.CurrentSnapshot.GetText();
+                        var without = SsmsConnection.WithoutReconnectComment(text);
+                        if (without != text)
+                        {
+                            view.TextBuffer.Replace(new Microsoft.VisualStudio.Text.Span(0, text.Length - without.Length), string.Empty);
+                        }
+                    }
+
+                    Log.Write("Reconnect Tabs: the tab " + tabName + " was connected again to " + connection.Server + (held != null ? " with the connection its window held." : "."));
+                }
+
+                if (activated && front != null)
+                {
+                    front.Activate();
+                }
+
+                Log.Write("Reconnect Tabs: " + run.Reconnected + " reconnected, " + run.NotReconnected + " not, " + run.WithoutConnection + " without a saved connection, " + run.AlreadyConnected + " already connected.");
+                var summary = run.Summary();
+                TellStatus(summary);
+                // SSMS writes "Ready" over the status bar after a Connect dialog has closed: the summary is told once more after a moment.
+                var again = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                again.Tick += (s, e) =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    again.Stop();
+                    TellStatus(summary);
+                };
+                again.Start();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Reconnecting the tabs failed", ex);
+                TellStatus("SQL Prompter: reconnecting the tabs failed (see the log).");
+            }
+        }
+
+        /// <summary>Lets the message loop run for a moment (the window just activated becomes the one shown).</summary>
+        private static void Pump(int milliseconds)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(milliseconds) };
+            timer.Tick += (s, e) =>
+            {
+                timer.Stop();
+                frame.Continue = false;
+            };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+
         private DispatcherTimer closeWatch;
         private DateTime closeWatchUntil;
         private bool closedSeen;
@@ -902,6 +1056,7 @@ namespace SqlPrompter.Ssms
                         if (WindowStatusColoring.TryGetFront(handle, out connected, out _) && connected)
                         {
                             connections[document.FullName] = SsmsConnection.GetActiveOfWindow();
+                            RememberConnection(document.FullName, connections[document.FullName]);
                         }
                     }
                     else
@@ -939,20 +1094,21 @@ namespace SqlPrompter.Ssms
                 TabCaption.Apply(dte.ActiveDocument.FullName, tab.Name);
             }
 
-            if (opened && connected && dte.ActiveDocument != null && IsQuery(dte.ActiveDocument))
+            if (opened && dte.ActiveDocument != null && IsQuery(dte.ActiveDocument))
             {
-                // The window is in front and connected: its connection is only readable now, so it is remembered for the saves that follow.
-                var now = SsmsConnection.GetActiveOfWindow();
+                // The window is in front: its connection is only readable now, so it is remembered for the saves that follow.
+                var now = connected ? SsmsConnection.GetActiveOfWindow() : null;
                 if (now != null)
                 {
                     connections[dte.ActiveDocument.FullName] = now;
+                    RememberConnection(dte.ActiveDocument.FullName, now);
                 }
-            }
-
-            if (opened && !connected && tab.IsConnected && !string.IsNullOrEmpty(tab.Login) && dte.ActiveDocument != null && IsQuery(dte.ActiveDocument))
-            {
-                // The tab stays disconnected, but it keeps the server, database and login it had, so that the next restart (or reopening) tries again.
-                intended[dte.ActiveDocument.FullName] = tab;
+                else if (tab.IsConnected)
+                {
+                    // The tab stays disconnected (a SQL login without a password, or the server could not be reached, e.g. the VPN was down, #561), but it
+                    // keeps the server, database and login it had, so that the next restart, the reconnect after a resume and Reconnect Tabs try again.
+                    intended[dte.ActiveDocument.FullName] = tab;
+                }
             }
 
             return opened;
@@ -1003,17 +1159,21 @@ namespace SqlPrompter.Ssms
                     else
                     {
                         connections[active.FullName] = connection;
+                        RememberConnection(active.FullName, connection);
                     }
                 }
 
                 var tabs = new List<SavedTab>();
                 var openKeys = new List<KeyValuePair<string, SavedTab>>();
+                var openDocuments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (Document document in dte.Documents)
                 {
                     if (!IsQuery(document) || (closing != null && string.Equals(document.FullName, closing, StringComparison.OrdinalIgnoreCase)) || IsClosedWindow(document))
                     {
                         continue;
                     }
+
+                    openDocuments.Add(document.FullName);
 
                     SavedTab saved = null;
                     try
@@ -1034,6 +1194,12 @@ namespace SqlPrompter.Ssms
                         tabs.Add(saved);
                         openKeys.Add(new KeyValuePair<string, SavedTab>(document.FullName, saved));
                     }
+                }
+
+                // A closed tab forgets its connection: a new window may get the same temporary name later.
+                foreach (var gone in lastConnections.Keys.Where(key => !openDocuments.Contains(key)).ToList())
+                {
+                    lastConnections.Remove(gone);
                 }
 
                 var documentNames = new List<string>();
