@@ -41,7 +41,9 @@ namespace SqlPrompter.Ssms
                 .Select(i => new CompletionItemWithHighlight(i, Highlight(i, typed, loose)))
                 .ToImmutableArray();
             var hard = session.Properties.TryGetProperty(SqlCompletionSource.HardSelectionKey, out bool hardValue) && hardValue;
-            var hint = hard || typed.Length > 0 ? UpdateSelectionHint.Selected : UpdateSelectionHint.SoftSelected;
+            // Where a name of the user's own is probably typed (an alias) the selection stays soft even after a typed fragment matches, so Enter keeps
+            // what was typed (#560); a firm selection there made `FROM sys.objects w` + Enter insert WHERE.
+            var hint = hard ? UpdateSelectionHint.Selected : UpdateSelectionHint.SoftSelected;
             var model = new FilteredCompletionModel(items, items.Length == 0 ? -1 : 0, data.SelectedFilters, hint, centerSelection: false, uniqueItem: null);
             return Task.FromResult(model);
         }

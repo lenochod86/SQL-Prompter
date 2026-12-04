@@ -269,18 +269,59 @@ namespace SqlPrompter.Tests
 
         [Theory]
         [InlineData("SELECT * FROM dbo.Users |")]
-        [InlineData("SELECT * FROM dbo.Users u |")]
-        [InlineData("SELECT * FROM dbo.Users u W|")]
-        [InlineData("SELECT * FROM dbo.Users AS ce\nwhe|")]
-        [InlineData("SELECT * FROM (SELECT 1 AS x) d |")]
+        [InlineData("SELECT * FROM dbo.Users w|")]
+        [InlineData("SELECT * FROM Users |")]
+        [InlineData("SELECT *\nFROM dbo.Users w|")]
         public void AfterTableSourceOffersKeywordsWithSoftSelection(string sql)
         {
+            // An alias of the user's own may follow: Enter keeps what was typed.
             var context = Analyze(sql);
 
             Assert.Equal(ContextKind.Keyword, context.Kind);
             Assert.Contains("WHERE", context.PreferredKeywords);
             Assert.True(context.SoftSelection);
         }
+
+        [Theory]
+        [InlineData("SELECT * FROM dbo.Users u |")]
+        [InlineData("SELECT * FROM dbo.Users u W|")]
+        [InlineData("SELECT * FROM dbo.Users AS u W|")]
+        [InlineData("SELECT * FROM dbo.Users [u] W|")]
+        [InlineData("SELECT * FROM (SELECT 1 AS x) d |")]
+        [InlineData("SELECT * FROM dbo.Users AS ce\nwhe|")]
+        [InlineData("SELECT * FROM dbo.Users\nWHE|")]
+        public void AfterTableSourceWithAliasOrOnANewLineSelectionIsFirm(string sql)
+        {
+            // #560: a second alias cannot follow, and an alias is not written at the start of a line, so Enter inserts the keyword.
+            var context = Analyze(sql);
+
+            Assert.Equal(ContextKind.Keyword, context.Kind);
+            Assert.Contains("WHERE", context.PreferredKeywords);
+            Assert.False(context.SoftSelection);
+        }
+
+        [Theory]
+        [InlineData("SELECT 1\nEX|")]
+        [InlineData("SELECT 1\n    EX|")]
+        [InlineData("SELECT 1\r\nEX|")]
+        [InlineData("SELECT * FROM dbo.Users\nEX|")]
+        [InlineData("SELECT * FROM dbo.Users u\nEX|")]
+        [InlineData("SELECT * FROM dbo.Users u WHERE u.Id = 1\nEX|")]
+        [InlineData("EXEC dbo.P\nEX|")]
+        [InlineData("BEGIN\nEX|")]
+        [InlineData("INSERT INTO dbo.Users (IdUser)\nVAL|")]
+        [InlineData("SELECT 1\n|")]
+        public void WordAtTheStartOfALineHasFirmSelection(string sql)
+        {
+            // #560: EX + Ctrl+Space + Enter on a new line after a statement without a semicolon added a line instead of inserting EXEC.
+            Assert.False(Analyze(sql).SoftSelection);
+        }
+
+        [Theory]
+        [InlineData("SELECT 1 EX|")]
+        [InlineData("SELECT Name | FROM dbo.Users")]
+        [InlineData("EXEC dbo.P EX|")]
+        public void WordAfterAnOperandOnTheSameLineKeepsSoftSelection(string sql) => Assert.True(Analyze(sql).SoftSelection);
 
         [Theory]
         [InlineData("SELECT * FROM dbo.Users u WHERE u.Name IS |")]
@@ -332,9 +373,16 @@ namespace SqlPrompter.Tests
         [Fact]
         public void AfterJoinConditionTheNextClauseIsSoftlySelectedToo()
         {
-            var context = Analyze("SELECT * FROM dbo.Users AS ce\nJOIN dbo.T t ON t.a = ce.a\nWHE|");
+            var context = Analyze("SELECT * FROM dbo.Users AS ce\nJOIN dbo.T t ON t.a = ce.a WHE|");
 
             Assert.True(context.SoftSelection);
+        }
+
+        [Fact]
+        public void AfterJoinConditionTheNextClauseOnANewLineIsFirm()
+        {
+            // #560: at the start of a line no alias is expected.
+            Assert.False(Analyze("SELECT * FROM dbo.Users AS ce\nJOIN dbo.T t ON t.a = ce.a\nWHE|").SoftSelection);
         }
 
         [Fact]

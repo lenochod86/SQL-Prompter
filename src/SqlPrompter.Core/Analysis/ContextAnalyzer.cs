@@ -74,6 +74,10 @@ namespace SqlPrompter.Core.Analysis
             {
                 context.Text = text;
                 context.Caret = caret;
+                if (context.SoftSelection && context.Qualifier.Count == 0 && StartsLine(text, context.ReplaceStart))
+                {
+                    context.SoftSelection = false;
+                }
             }
 
             return context;
@@ -372,7 +376,8 @@ namespace SqlPrompter.Core.Analysis
                 {
                     var after = Make(ContextKind.Keyword);
                     after.PreferredKeywords = Keywords.AfterTableSource;
-                    after.SoftSelection = true;
+                    // An alias can follow the table, but not a second one (#560).
+                    after.SoftSelection = !IsTableAlias(tokens, anchorIndex, statementStart);
                     after.ApplyPosition(position, false);
                     after.Sources = sources;
                     var own = sources.Where(src => src.ScopeLevel == 0 && src.Kind == TableSourceKind.Object).ToList();
@@ -461,6 +466,44 @@ namespace SqlPrompter.Core.Analysis
 
             expression.Merge = MergeStageOf(tokens, statementStart, position);
             return expression;
+        }
+
+        /// <summary>The token at <paramref name="index"/> is the alias of the table source before it (<c>FROM dbo.Users u</c>, <c>AS u</c>, <c>(SELECT …) s</c>).</summary>
+        private static bool IsTableAlias(List<Token> tokens, int index, int statementStart)
+        {
+            var token = tokens[index];
+            if (index - 1 < statementStart || !token.IsNamePart || (token.Kind == TokenKind.Word && Keywords.IsReserved(token.Text)))
+            {
+                return false;
+            }
+
+            var previous = tokens[index - 1];
+            return previous.IsWord("AS") || previous.Kind == TokenKind.CloseParen ||
+                (previous.IsNamePart && !(previous.Kind == TokenKind.Word && Keywords.IsReserved(previous.Text)));
+        }
+
+        /// <summary>
+        /// The word at <paramref name="start"/> is the first on its line. A name of the user's own (an alias) is hardly ever written there:
+        /// it is a new statement or clause after one without a semicolon (<c>SELECT 1</c>, newline, <c>EX</c>), so Enter inserts the selected keyword (#560).
+        /// </summary>
+        private static bool StartsLine(string text, int start)
+        {
+            for (var i = start - 1; i >= 0; i--)
+            {
+                var c = text[i];
+                if (c == '\n' || c == '\r')
+                {
+                    return true;
+                }
+
+                if (c != ' ' && c != '\t')
+                {
+                    return false;
+                }
+            }
+
+            // The first word of the text: a statement start, which is never soft anyway.
+            return true;
         }
 
         /// <summary>The table introduced by the JOIN whose ON condition contains the anchor token; null if it cannot be found.</summary>
