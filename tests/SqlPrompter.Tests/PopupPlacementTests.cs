@@ -194,6 +194,30 @@ namespace SqlPrompter.Tests
             Assert.Equal(200d, PopupPlacement.ZoomedOffset(200, zoom) * zoom, 6);
         }
 
+        [Theory]
+        [InlineData(0.93, 12)]
+        [InlineData(0.93, 1)]
+        [InlineData(1.0, 12)]
+        [InlineData(1.5, 12)]
+        [InlineData(1.5, 3)]
+        public void ListBelowTheCaretLineStaysOffItAtAnyZoom(double zoom, int line)
+        {
+            // #567: a script at 93 %, the caret on line 12 in the upper half of a short editor pane, a list 290 high with room below the line.
+            const double lineHeight = 17;
+            var lineTop = (line - 1) * lineHeight * zoom;
+            var lineBottom = line * lineHeight * zoom;
+            PopupPlacement.PlaceVertical(lineTop, lineBottom, 290, 100, 2, 0, 560 * zoom + 290, out var top, out _);
+
+            // WPF multiplies the offset by the zoom of the editor: the list is shown at the offset times the zoom.
+            var shownTop = PopupPlacement.ZoomedOffset(top, zoom) * zoom;
+            Assert.True(shownTop >= lineBottom);
+            if (zoom < 1 && line == 12)
+            {
+                // Before the fix the offset was not divided, so the list moved up over the caret line (more the lower the line).
+                Assert.True(top * zoom < lineBottom);
+            }
+        }
+
         [Fact]
         public void ZoomedOffsetIgnoresAMissingZoom()
         {
