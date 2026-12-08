@@ -39,7 +39,7 @@
   <li>After a comma and the space behind it (<em>Show suggestions after a comma</em>), except in <code>VALUES</code> lists, lists of literals and <code>DECLARE</code>.</li>
   <li>On demand with <kbd>Ctrl</kbd>+<kbd>Space</kbd> (<b>SQL Prompter &gt; Show Suggestions</b>). This list is the one SQL Prompter itself drives.</li>
 </ul>
-<p>The list is offered everywhere except inside strings, comments and numbers. In a place where the extension knows the context it offers what fits there; where it does not (for example after <code>EXEC</code>, in <code>VALUES</code>) it offers keywords, functions and data types, and for a new name (an alias after <code>AS</code>, a <code>@variable</code> or <code>#table</code> being declared) it offers nothing.</p>
+<p>The list is offered everywhere except inside strings, comments and numbers. In a place where the extension knows the context it offers what fits there; where it does not (for example after <code>EXEC</code>, in <code>VALUES</code>) it offers keywords, functions and data types, and for a new name (an alias after <code>AS</code> or after a column in the middle of the select list, a <code>@variable</code> or <code>#table</code> being declared) it offers nothing. After a column at the end of the select list (<code>SELECT u.Name Nm</code>) only keywords such as <code>FROM</code> are offered and selected softly, so a typed alias is kept.</p>
 
 <h2>What the items are</h2>
 <table>
