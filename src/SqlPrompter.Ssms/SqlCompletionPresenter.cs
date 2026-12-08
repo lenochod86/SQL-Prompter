@@ -126,6 +126,8 @@ namespace SqlPrompter.Ssms
         private bool suggestionSelected;
         private CompletionItem suggestionItem;
         private double listWidth = MinListWidth;
+        private double caretLeft;
+        private double placementZoom = 1;
         private int visibleRows = VisibleRows;
         private ITrackingSpan lastSpan;
         private int chosenRows = VisibleRows;
@@ -225,6 +227,15 @@ namespace SqlPrompter.Ssms
             detailPanel.Children.Add(summaryGrid);
             descriptionPopup = CreatePopup(detailPanel);
             PopupWindows.Attach(descriptionPopup, () => view.VisualElement);
+            // The description changes its width with the selected item: it may have to change sides (#564).
+            ((FrameworkElement)descriptionPopup.Child).SizeChanged += (s, e) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                if (popup.IsOpen)
+                {
+                    PlaceSideways();
+                }
+            };
         }
 
 #pragma warning disable CS0067 // never raised yet: no filter buttons
@@ -666,7 +677,49 @@ namespace SqlPrompter.Ssms
             updatingScrollBar = false;
             EnsureSelectedVisible();
             Render();
-            descriptionPopup.HorizontalOffset = popup.HorizontalOffset + listWidth + 4;
+            PlaceSideways();
+        }
+
+        /// <summary>
+        /// Places the list and the description beside it horizontally (#564): the description right of the list, or left of it when it does not fit
+        /// on the screen, never over the list. The offsets are divided by the zoom, which WPF applies to them again.
+        /// </summary>
+        private void PlaceSideways()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var side = descriptionPopup.Child as FrameworkElement;
+            var sideWidth = side != null && side.ActualWidth > 0 ? side.ActualWidth : DescriptionWidth + 18;
+            ScreenArea(out var areaLeft, out var areaRight);
+            SqlPrompter.Core.Editing.PopupPlacement.PlaceHorizontal(caretLeft, listWidth + 2, sideWidth, 2, areaLeft, areaRight, out var listLeft, out var sideLeft);
+            popup.HorizontalOffset = SqlPrompter.Core.Editing.PopupPlacement.ZoomedOffset(listLeft, placementZoom);
+            descriptionPopup.HorizontalOffset = SqlPrompter.Core.Editing.PopupPlacement.ZoomedOffset(sideLeft, placementZoom);
+        }
+
+        /// <summary>The left and right edge of the work area of the monitor with the caret, in the units of the editor control relative to its left edge.</summary>
+        private void ScreenArea(out double left, out double right)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            left = -1e6;
+            right = 1e6;
+            try
+            {
+                var element = view.VisualElement;
+                var source = PresentationSource.FromVisual(element);
+                if (source?.CompositionTarget == null)
+                {
+                    return;
+                }
+
+                var toDevice = source.CompositionTarget.TransformToDevice.M11;
+                var origin = element.PointToScreen(new Point(0, 0));
+                var area = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)(origin.X + caretLeft * toDevice), (int)origin.Y)).WorkingArea;
+                left = (area.Left - origin.X) / toDevice;
+                right = (area.Right - origin.X) / toDevice;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Reading the screen area of the list failed", ex);
+            }
         }
         private void Scroll(int delta)
         {
@@ -1079,11 +1132,12 @@ namespace SqlPrompter.Ssms
                 }
 
                 popup.PlacementTarget = view.VisualElement;
-                popup.HorizontalOffset = left;
                 popup.VerticalOffset = top;
                 descriptionPopup.PlacementTarget = view.VisualElement;
-                descriptionPopup.HorizontalOffset = left + listWidth + 4;
                 descriptionPopup.VerticalOffset = top;
+                caretLeft = left;
+                placementZoom = zoom;
+                PlaceSideways();
             }
             catch (Exception ex)
             {

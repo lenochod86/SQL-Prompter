@@ -126,6 +126,80 @@ namespace SqlPrompter.Tests
             Assert.True(top + fit <= lineTop || top >= lineBottom);
         }
 
+        private static (double List, double Side) Horizontal(double caretX, double listWidth, double sideWidth, double areaLeft = 0, double areaRight = 2000)
+        {
+            PopupPlacement.PlaceHorizontal(caretX, listWidth, sideWidth, 2, areaLeft, areaRight, out var list, out var side);
+            return (list, side);
+        }
+
+        [Fact]
+        public void DescriptionIsRightOfTheListWhenItFits()
+        {
+            Assert.Equal((300d, 300d + 652 + 2), Horizontal(300, 652, 380));
+        }
+
+        [Fact]
+        public void DescriptionGoesLeftOfTheListAtTheRightEdge()
+        {
+            // #564: the list ends 100 before the edge, the description would stick out and WPF would push it over the list.
+            var (list, side) = Horizontal(1248, 652, 380);
+            Assert.Equal(1248d, list);
+            Assert.Equal(1248d - 2 - 380, side);
+        }
+
+        [Fact]
+        public void ListMovesLeftAtTheRightEdgeAndTheDescriptionDoesNotCoverIt()
+        {
+            var (list, side) = Horizontal(1900, 652, 380);
+            Assert.Equal(2000d - 652, list);
+            Assert.True(side + 380 <= list);
+        }
+
+        [Fact]
+        public void DescriptionStaysRightWhenThereIsLessRoomOnTheLeft()
+        {
+            var (list, side) = Horizontal(100, 1500, 450);
+            Assert.Equal(100d + 1500 + 2, side);
+        }
+
+        [Fact]
+        public void DescriptionOnAMonitorWithNegativeCoordinates()
+        {
+            var (list, side) = Horizontal(-500, 652, 380, -1920, 0);
+            Assert.Equal(-652d, list);
+            Assert.Equal(-652d - 2 - 380, side);
+        }
+
+        [Theory]
+        [InlineData(0.93)]
+        [InlineData(0.99)]
+        [InlineData(1.0)]
+        [InlineData(1.5)]
+        public void DescriptionNeverStartsInsideTheListAtAnyZoom(double zoom)
+        {
+            // #564: WPF multiplies the offsets of a popup placed relative to the editor by the zoom. Before the fix the description was placed at
+            // the offset of the list plus the list width (not divided by the zoom), so at 93 % it started 7 % of the list width inside the list.
+            PopupPlacement.PlaceHorizontal(400, 652, 380, 2, 0, 2000, out var list, out var side);
+            var shownList = PopupPlacement.ZoomedOffset(list, zoom) * zoom;
+            var shownSide = PopupPlacement.ZoomedOffset(side, zoom) * zoom;
+            Assert.Equal(list, shownList, 6);
+            Assert.True(shownSide >= shownList + 652);
+        }
+
+        [Theory]
+        [InlineData(0.93)]
+        [InlineData(1.5)]
+        public void ZoomedOffsetUndoesTheZoomThatWpfApplies(double zoom)
+        {
+            Assert.Equal(200d, PopupPlacement.ZoomedOffset(200, zoom) * zoom, 6);
+        }
+
+        [Fact]
+        public void ZoomedOffsetIgnoresAMissingZoom()
+        {
+            Assert.Equal(200d, PopupPlacement.ZoomedOffset(200, 0));
+        }
+
         [Fact]
         public void VerticalKeepsTheMinimumHeightEvenWhenThereIsNoRoom()
         {

@@ -53,5 +53,34 @@ namespace SqlPrompter.Core.Editing
             fitHeight = Math.Max(Math.Min(height, room), Math.Min(height, minHeight));
             top = below ? lineBottom + gap : lineTop - gap - fitHeight;
         }
+
+        /// <summary>
+        /// The horizontal placement of a list and the popup beside it (the description, #564), in the units of the editor control. The list starts
+        /// at the caret and moves left when it would stick out of the area on the right. The side popup is right of the list when it fits there,
+        /// otherwise left of it when it fits there, otherwise on the side with more room; it never starts inside the list.
+        /// </summary>
+        /// <param name="caretX">The left edge of the typed word.</param>
+        /// <param name="listWidth">The outer width of the list (with its border).</param>
+        /// <param name="sideWidth">The outer width of the side popup.</param>
+        /// <param name="gap">The space between the list and the side popup.</param>
+        public static void PlaceHorizontal(double caretX, double listWidth, double sideWidth, double gap, double areaLeft, double areaRight, out double listLeft, out double sideLeft)
+        {
+            listLeft = Math.Max(areaLeft, Math.Min(caretX, areaRight - listWidth));
+            var right = listLeft + listWidth + gap;
+            var left = listLeft - gap - sideWidth;
+            var roomRight = areaRight - right;
+            var roomLeft = listLeft - gap - areaLeft;
+            sideLeft = sideWidth <= roomRight || (sideWidth > roomLeft && roomRight >= roomLeft) ? right : left;
+        }
+
+        /// <summary>
+        /// The offset to give a WPF popup that is placed relative to the editor (<c>PlacementMode.Relative</c>) for a position in the units of the
+        /// editor control (#564, #567). WPF applies the zoom transform of the editor to the offsets, but not to the content of the popup: a list
+        /// measured in real units must be placed at its position divided by the zoom, or it moves by the zoom a second time (over the caret line
+        /// below 100 %, away from it above).
+        /// </summary>
+        /// <param name="position">The position in the units of the editor control (the text view bounds times the zoom).</param>
+        /// <param name="zoom">The zoom of the editor as a factor (1 = 100 %).</param>
+        public static double ZoomedOffset(double position, double zoom) => zoom > 0 ? position / zoom : position;
     }
 }
