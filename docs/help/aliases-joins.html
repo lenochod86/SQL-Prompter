@@ -53,6 +53,7 @@
   <img src="images/completion-join.png" alt="Tables joinable by a foreign key after JOIN">
   <figcaption>After <code>JOIN</code> the tables related by a foreign key to the tables of the query come first, each with the whole clause; the key name is on the right, the description area explains it.</figcaption>
 </figure>
+<p>They stay first while you type: after <code>JOIN Qual</code> a related <code>UserQualifications</code> comes before an unrelated <code>Qualifiers</code>, even though both match.</p>
 <p>Choosing the first entry inserts <code>sales.Customers AS c ON o.IdCustomer = c.IdCustomer</code> (the alias options apply). A foreign key over several columns is inserted joined by <code>AND</code>.</p>
 
 <figure>

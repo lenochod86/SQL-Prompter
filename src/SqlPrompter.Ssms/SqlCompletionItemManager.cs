@@ -36,7 +36,7 @@ namespace SqlPrompter.Ssms
         {
             var typed = session.ApplicableToSpan.GetText(data.Snapshot);
             var loose = SettingsService.Current.Behavior.LooseMatching;
-            var matches = ListOrdering.Filter(data.InitialSortedItemList, typed, i => i.FilterText, loose);
+            var matches = ListOrdering.Filter(data.InitialSortedItemList, typed, i => i.FilterText, loose, SqlCompletionSource.StaysFirst);
             var items = matches
                 .Select(i => new CompletionItemWithHighlight(i, Highlight(i, typed, loose)))
                 .ToImmutableArray();
