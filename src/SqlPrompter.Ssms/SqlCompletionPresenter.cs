@@ -1109,7 +1109,8 @@ namespace SqlPrompter.Ssms
                 var span = applicableToSpan.GetSpan(view.TextSnapshot);
                 var line = view.GetTextViewLineContainingBufferPosition(span.Start);
                 var bounds = line.GetCharacterBounds(span.Start);
-                // The bounds are in the unzoomed units of the text view, the popup is placed in the units of the editor control: scale them (#501).
+                // The bounds are in the unzoomed units of the text view; the placement is computed in the units of the editor control (scaled, #501)
+                // because the list has its real size, and the offsets are divided by the zoom again, which WPF applies to them (#567).
                 var zoom = view.ZoomLevel / 100.0;
                 var fixedHeight = (showSuggestion ? RowHeight : 0) + (footer == null ? GripHeight : FooterHeight + (string.IsNullOrEmpty(footer.Hint) ? 0 : 20)) + 2;
                 var left = (bounds.Left - view.ViewportLeft) * zoom;
@@ -1132,9 +1133,9 @@ namespace SqlPrompter.Ssms
                 }
 
                 popup.PlacementTarget = view.VisualElement;
-                popup.VerticalOffset = top;
+                popup.VerticalOffset = SqlPrompter.Core.Editing.PopupPlacement.ZoomedOffset(top, zoom);
                 descriptionPopup.PlacementTarget = view.VisualElement;
-                descriptionPopup.VerticalOffset = top;
+                descriptionPopup.VerticalOffset = SqlPrompter.Core.Editing.PopupPlacement.ZoomedOffset(top, zoom);
                 caretLeft = left;
                 placementZoom = zoom;
                 PlaceSideways();
