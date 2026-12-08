@@ -419,7 +419,7 @@ namespace SqlPrompter.Ssms
             }
 
             var loose = SettingsService.Current.Behavior.LooseMatching;
-            var matches = ListOrdering.Filter(suggestions.Items, typed, i => i.FilterText, loose);
+            var matches = ListOrdering.Filter(suggestions.Items, typed, i => i.FilterText, loose, SqlCompletionSource.StaysFirst);
             shown = matches.Select(i => new CompletionItemWithHighlight(i, Highlight(i, typed))).ToList();
             selected = Math.Min(selected, Math.Max(0, shown.Count - 1));
             if (keepSelected != null)

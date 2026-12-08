@@ -23,7 +23,8 @@ namespace SqlPrompter.Core.Completion
         /// then the characters in order; the order of the input is kept within each kind. Everything for no typed text.
         /// </summary>
         /// <param name="loose">The humps, words and characters in order match too; without it only the prefix and the substring.</param>
-        public static IReadOnlyList<T> Filter<T>(IEnumerable<T> items, string typed, Func<T, string> filterText, bool loose = true)
+        /// <param name="staysFirst">Items that come before all other matches whatever their kind of match (see <see cref="Suggestion.StaysFirst"/>); optional.</param>
+        public static IReadOnlyList<T> Filter<T>(IEnumerable<T> items, string typed, Func<T, string> filterText, bool loose = true, Func<T, bool> staysFirst = null)
         {
             if (string.IsNullOrEmpty(typed))
             {
@@ -33,7 +34,8 @@ namespace SqlPrompter.Core.Completion
             return items
                 .Select((item, index) => new { item, index, match = NameMatcher.Match(filterText(item), typed, loose) })
                 .Where(x => x.match != null)
-                .OrderBy(x => (int)x.match.Kind)
+                .OrderBy(x => staysFirst != null && staysFirst(x.item) ? 0 : 1)
+                .ThenBy(x => (int)x.match.Kind)
                 .ThenBy(x => x.index)
                 .Select(x => x.item)
                 .ToList();
