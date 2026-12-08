@@ -39,7 +39,7 @@
   <li>After a comma and the space behind it (<em>Show suggestions after a comma</em>), except in <code>VALUES</code> lists, lists of literals and <code>DECLARE</code>.</li>
   <li>On demand with <kbd>Ctrl</kbd>+<kbd>Space</kbd> (<b>SQL Prompter &gt; Show Suggestions</b>). This list is the one SQL Prompter itself drives.</li>
 </ul>
-<p>The list is offered everywhere except inside strings, comments and numbers. In a place where the extension knows the context it offers what fits there; where it does not (for example after <code>EXEC</code>, in <code>VALUES</code>) it offers keywords, functions and data types, and for a new name (an alias after <code>AS</code>, a <code>@variable</code> or <code>#table</code> being declared) it offers nothing.</p>
+<p>The list is offered everywhere except inside strings, comments and numbers. In a place where the extension knows the context it offers what fits there; where it does not (for example after <code>EXEC</code>, in <code>VALUES</code>) it offers keywords, functions and data types, and for a new name (an alias after <code>AS</code> or after a column in the middle of the select list, a <code>@variable</code> or <code>#table</code> being declared) it offers nothing. After a column at the end of the select list (<code>SELECT u.Name Nm</code>) only keywords such as <code>FROM</code> are offered and selected softly, so a typed alias is kept.</p>
 
 <h2>What the items are</h2>
 <table>
@@ -81,7 +81,7 @@
 <p>Drag the triangle in the bottom-right corner of the list to resize it; the size is kept. The numbers are also in the settings (<em>Rows</em>, <em>Width</em>).</p>
 
 <h2>Description area</h2>
-<p>Next to the list, the selected item is described: the signature of a function or procedure, the type of a column and, for a table, view, function or procedure, its script (the first 28 lines: a table as <code>CREATE TABLE</code>, the others as <code>CREATE OR ALTER</code>) with the buttons <b>Script</b> and <b>Summary</b>. The script is loaded in the background after a short pause and kept for two minutes.</p>
+<p>Next to the list (on its right, or on its left when there is no room on the screen), the selected item is described: the signature of a function or procedure, the type of a column and, for a table, view, function or procedure, its script (the first 28 lines: a table as <code>CREATE TABLE</code>, the others as <code>CREATE OR ALTER</code>) with the buttons <b>Script</b> and <b>Summary</b>. The script is loaded in the background after a short pause and kept for two minutes.</p>
 <p><em>Show descriptions from the database</em> adds the <code>MS_Description</code> extended properties of the object and its columns when there are any.</p>
 
 <h2>Column picker</h2>

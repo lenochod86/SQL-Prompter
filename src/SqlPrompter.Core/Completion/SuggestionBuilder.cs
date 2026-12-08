@@ -116,6 +116,18 @@ namespace SqlPrompter.Core.Completion
             return this;
         }
 
+        /// <summary>
+        /// The item stays above the other matches while the list is filtered, whatever kind of match the typed text gives (#565):
+        /// a table related by a foreign key after JOIN.
+        /// </summary>
+        public bool StaysFirst { get; private set; }
+
+        internal Suggestion WithStaysFirst(bool value = true)
+        {
+            StaysFirst = value;
+            return this;
+        }
+
         public string DisplayText { get; }
 
         public string InsertText { get; }
@@ -257,7 +269,7 @@ namespace SqlPrompter.Core.Completion
                 tag = SqlPrompter.Core.Snippets.Snippet.Create(snippet.Prefix, snippet.Description, Recase(snippet.Body, s.Kind, cases), snippet.Placeholders);
             }
 
-            return new Suggestion(s.Kind, Recase(s.DisplayText, s.Kind, cases), Recase(s.InsertText, s.Kind, cases), s.FilterText, s.Suffix, s.Description, s.Group, s.FromClause, s.Detail, s.Key, tag, s.CaretBack, s.BeforeLine, s.IsBlock).WithDefinition(s.DefinitionSchema, s.DefinitionName);
+            return new Suggestion(s.Kind, Recase(s.DisplayText, s.Kind, cases), Recase(s.InsertText, s.Kind, cases), s.FilterText, s.Suffix, s.Description, s.Group, s.FromClause, s.Detail, s.Key, tag, s.CaretBack, s.BeforeLine, s.IsBlock).WithDefinition(s.DefinitionSchema, s.DefinitionName).WithStaysFirst(s.StaysFirst);
         }
 
         private static IReadOnlyList<Suggestion> BuildCore(CaretContext context, IDatabaseMetadata metadata, ScriptModel script, SuggestionOptions options)

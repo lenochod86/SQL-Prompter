@@ -416,6 +416,15 @@ namespace SqlPrompter.Core.Analysis
                 return fallback;
             }
 
+            // SELECT expression Alias|: the user names a column of the result, no column or function fits (#568).
+            var selectItemAlias = word != null && qualifier.Count == 0 && (operandBefore || anchor.IsWord("END")) && anchorAtBlockLevel && clauseState.Clause == Clause.Select &&
+                EndsSelectItem(tokens, anchorIndex, block.Start, structure);
+            if (selectItemAlias && FollowsSelectItemAlias(tokens, caretIndex + 1, statementEnd))
+            {
+                // More select items or the next clause follow: it can only be the alias.
+                return Make(ContextKind.Name);
+            }
+
             var expression = Make(ContextKind.Expression);
             expression.Sources = sources;
             expression.SoftSelection = operandBefore;
@@ -464,9 +473,81 @@ namespace SqlPrompter.Core.Analysis
                 expression.SoftSelection = false;
             }
 
+            if (selectItemAlias)
+            {
+                // At the end of the select list the word may also start the next clause (FROM, INTO, OVER): only those keywords are offered.
+                expression.OnlyExpectedKeywords = true;
+                expression.SoftSelection = true;
+            }
+
             expression.Merge = MergeStageOf(tokens, statementStart, position);
             return expression;
         }
+
+        /// <summary>
+        /// The operand at <paramref name="anchorIndex"/> ends a select item, so a word after it is the alias of the item: not the number or
+        /// parenthesis of TOP, not WITH TIES, not inside an open CASE.
+        /// </summary>
+        private static bool EndsSelectItem(List<Token> tokens, int anchorIndex, int blockStart, Structure structure)
+        {
+            var anchor = tokens[anchorIndex];
+            var before = anchorIndex - 1;
+            if (anchor.Kind == TokenKind.CloseParen)
+            {
+                var depth = 0;
+                for (before = anchorIndex; before >= blockStart; before--)
+                {
+                    if (tokens[before].Kind == TokenKind.CloseParen)
+                    {
+                        depth++;
+                    }
+                    else if (tokens[before].Kind == TokenKind.OpenParen && --depth == 0)
+                    {
+                        break;
+                    }
+                }
+
+                before--;
+            }
+
+            if (before >= blockStart && tokens[before].IsWord("TOP"))
+            {
+                return false;
+            }
+
+            if (anchor.IsWord("TIES") && before >= blockStart && tokens[before].IsWord("WITH"))
+            {
+                return false;
+            }
+
+            var cases = 0;
+            var level = structure.Depth[anchorIndex];
+            var closedCase = false;
+            for (var i = blockStart; i <= anchorIndex; i++)
+            {
+                if (structure.Depth[i] != level)
+                {
+                    continue;
+                }
+
+                if (tokens[i].IsWord("CASE"))
+                {
+                    cases++;
+                }
+                else if (tokens[i].IsWord("END") && cases > 0)
+                {
+                    cases--;
+                    closedCase = i == anchorIndex;
+                }
+            }
+
+            // CASE ... END Alias: END is an operand only when it closes a CASE.
+            return cases == 0 && (!anchor.IsWord("END") || closedCase);
+        }
+
+        /// <summary>The token after the caret word continues the select list or starts its next clause: a comma, FROM or INTO.</summary>
+        private static bool FollowsSelectItemAlias(List<Token> tokens, int next, int statementEnd) =>
+            next < statementEnd && (tokens[next].Kind == TokenKind.Comma || tokens[next].IsWord("FROM") || tokens[next].IsWord("INTO"));
 
         /// <summary>The token at <paramref name="index"/> is the alias of the table source before it (<c>FROM dbo.Users u</c>, <c>AS u</c>, <c>(SELECT …) s</c>).</summary>
         private static bool IsTableAlias(List<Token> tokens, int index, int statementStart)

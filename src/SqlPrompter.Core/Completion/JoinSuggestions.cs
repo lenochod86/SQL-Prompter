@@ -226,10 +226,10 @@ namespace SqlPrompter.Core.Completion
             var kind = table.Kind == DbObjectKind.View ? SuggestionKind.View : SuggestionKind.Table;
             if (correlated)
             {
-                return new Suggestion(kind, table.Name, insert, table.Name, fk.Name, "related to " + source.ReferenceName + " by foreign key " + fk.Name + ": " + condition, Group, null, condition);
+                return new Suggestion(kind, table.Name, insert, table.Name, fk.Name, "related to " + source.ReferenceName + " by foreign key " + fk.Name + ": " + condition, Group, null, condition).WithStaysFirst();
             }
 
-            return new Suggestion(kind, table.Name, insert, table.Name, fk.Name, "join by foreign key " + fk.Name + " " + on + " " + condition, Group, null, on + " " + condition);
+            return new Suggestion(kind, table.Name, insert, table.Name, fk.Name, "join by foreign key " + fk.Name + " " + on + " " + condition, Group, null, on + " " + condition).WithStaysFirst();
         }
     }
 }

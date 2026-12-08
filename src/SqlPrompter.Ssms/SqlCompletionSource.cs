@@ -62,6 +62,7 @@ namespace SqlPrompter.Ssms
         internal const string FromEditKey = "SqlPrompter.FromEdit";
         internal const string CaretBackKey = "SqlPrompter.CaretBack";
         internal const string BlockKey = "SqlPrompter.Block";
+        internal const string StaysFirstKey = "SqlPrompter.StaysFirst";
         internal const string ModuleKey = "SqlPrompter.Module";
         internal const string UsageKeyKey = "SqlPrompter.UsageKey";
 
@@ -512,6 +513,9 @@ namespace SqlPrompter.Ssms
             }
         }
 
+        /// <summary>The item stays above the other matches while the list is filtered (a related table after JOIN, #565).</summary>
+        internal static bool StaysFirst(CompletionItem item) => item.Properties.TryGetProperty(StaysFirstKey, out bool value) && value;
+
         private CompletionItem ToItem(Suggestion suggestion, Prepared prepared)
         {
             var rank = SettingsService.Current.Behavior.RankByUsage;
@@ -561,6 +565,11 @@ namespace SqlPrompter.Ssms
             if (suggestion.IsBlock)
             {
                 item.Properties.AddProperty(BlockKey, true);
+            }
+
+            if (suggestion.StaysFirst)
+            {
+                item.Properties.AddProperty(StaysFirstKey, true);
             }
 
             if (suggestion.DefinitionName != null && prepared.Metadata is DatabaseSnapshot)
