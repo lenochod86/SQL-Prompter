@@ -1148,6 +1148,14 @@ var asKeyword = options.Kw("AS");
                 return remote == null ? null : new SourceColumns(source, remote, string.Join(".", source.NameParts));
             }
 
+            var synonymTarget = options.RemoteColumns != null ? Readiness.RemoteSynonymTarget(source, metadata) : null;
+            if (synonymTarget != null)
+            {
+                // A synonym that points into another database or to a linked server: the columns of its target, loaded the same way (#574).
+                var remote = options.RemoteColumns(synonymTarget);
+                return remote == null ? null : new SourceColumns(source, remote, string.Join(".", synonymTarget.NameParts));
+            }
+
             var dbObject = Readiness.Resolve(source, metadata);
             var columns = dbObject != null ? metadata.GetColumns(dbObject) : null;
             return columns == null ? null : new SourceColumns(source, columns, dbObject.ToString(), dbObject, metadata);

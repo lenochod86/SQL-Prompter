@@ -68,7 +68,8 @@ namespace SqlPrompter.Ssms
                 }
 
                 var original = snapshot.GetText();
-                var options = SettingsService.Current.ToSuggestionOptions();
+                // Remote columns (another database, a linked server, synonyms that point there) come from what is loaded; never waits (#574).
+                var options = SettingsService.Current.ToSuggestionOptions().WithRemoteColumns(MetadataService.Current.LinkedColumns());
                 var changed = SqlPrompter.Core.Completion.StarExpanderAll.Expand(
                     original, selection.Start.Position, selection.End.Position, metadata, options, out var expanded, out var skipped);
                 if (changed == original)

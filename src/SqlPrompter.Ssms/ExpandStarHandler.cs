@@ -84,7 +84,8 @@ namespace SqlPrompter.Ssms
 
             var caretInBatch = caret.Position - batchStart;
             var script = ScriptModel.Build(batch, caretInBatch);
-            var options = SettingsService.Current.ToSuggestionOptions().WithEditor(EditorLayouts.Read(view, snapshot, caret.Position));
+            // Tables of another database, of a linked server and synonyms that point there take their columns from what is loaded; never waits (#574).
+            var options = SettingsService.Current.ToSuggestionOptions().WithRemoteColumns(service.LinkedColumns()).WithEditor(EditorLayouts.Read(view, snapshot, caret.Position));
             var expansion = StarExpander.TryExpand(batch, caretInBatch, metadata, script, options);
             if (expansion == null)
             {

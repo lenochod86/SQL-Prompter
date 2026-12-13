@@ -109,6 +109,17 @@ namespace SqlPrompter.Core.Navigation
 
             var names = parts.Select(p => p.IdentifierValue).ToList();
             var sources = ContextAnalyzer.SourcesAt(batch, parts[0].Start);
+            if (names.Count >= 2 || sources.Any(s => s.Alias != null && string.Equals(s.Alias, names[0], StringComparison.OrdinalIgnoreCase)))
+            {
+                // In syn.Col, s.Col and on the alias s, a synonym that points into another database stands for its target there (#574);
+                // the name of the synonym itself keeps its own tooltip.
+                sources = sources.Select(s =>
+                {
+                    var target = Readiness.RemoteSynonymTarget(s, metadata);
+                    return target == null ? s : new TableSource(TableSourceKind.Object, target.NameParts, s.Alias ?? s.ObjectName, s.ScopeLevel);
+                }).ToList();
+            }
+
             var script = ScriptModel.Build(batch, parts[0].Start);
             var database = ForeignDatabaseOf(names, sources, metadata);
             if (database != null)
@@ -121,7 +132,7 @@ namespace SqlPrompter.Core.Navigation
                 }
             }
 
-            var text = Describe(names, sources, metadata, script, out var descriptionSchema, out var descriptionObject, out var descriptionColumn);
+            var text = Describe(names, sources, metadata, script, otherDatabase, out var descriptionSchema, out var descriptionObject, out var descriptionColumn);
             var linesInSsms = 0;
             if (text != null && descriptionObject != null && descriptionColumn == null)
             {
@@ -303,7 +314,7 @@ namespace SqlPrompter.Core.Navigation
         }
 
         private static string Describe(IReadOnlyList<string> names, IReadOnlyList<TableSource> sources, IDatabaseMetadata metadata, ScriptModel script,
-            out string dSchema, out string dObject, out string dColumn)
+            Func<string, IDatabaseMetadata> otherDatabase, out string dSchema, out string dObject, out string dColumn)
         {
             dSchema = null;
             dObject = null;
@@ -394,6 +405,17 @@ namespace SqlPrompter.Core.Navigation
                 }
 
                 var columns = metadata.GetColumns(target ?? dbObject);
+                var remote = dbObject.Kind == DbObjectKind.Synonym ? Readiness.RemoteSynonymTarget(new TableSource(TableSourceKind.Object, new[] { dbObject.Schema, dbObject.Name }, null, 0), metadata) : null;
+                if (remote != null)
+                {
+                    // A synonym into another database or to a linked server (#574): its target, and the columns when that database is loaded.
+                    head += " -> " + string.Join(".", remote.NameParts);
+                    var other = remote.NameParts.Count == 3 ? otherDatabase?.Invoke(remote.Database) : null;
+                    var remoteObject = other == null ? null : Readiness.Resolve(remote, other);
+                    var remoteColumns = remoteObject == null ? null : other.GetColumns(remoteObject);
+                    return remoteColumns == null ? head : head + "\n" + remoteColumns.Count + " columns";
+                }
+
                 if (columns != null && (dbObject.Kind == DbObjectKind.Table || dbObject.Kind == DbObjectKind.View || dbObject.Kind == DbObjectKind.Synonym))
                 {
                     var key = metadata.GetPrimaryKey(target ?? dbObject);
