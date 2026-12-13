@@ -258,13 +258,22 @@ namespace SqlPrompter.Ssms
         public SqlPrompter.Metadata.LinkedLoadStatus Status(string database) => string.IsNullOrEmpty(database) ? SqlPrompter.Metadata.LinkedLoadStatus.Done : Cache(database, out _).Status;
 
         /// <summary>The columns of a table of another database (database.schema.table), or null while they load.</summary>
-        public System.Collections.Generic.IReadOnlyList<SqlPrompter.Core.Model.DbColumn> Columns(SqlPrompter.Core.Analysis.TableSource source)
+        public System.Collections.Generic.IReadOnlyList<SqlPrompter.Core.Model.DbColumn> Columns(SqlPrompter.Core.Analysis.TableSource source) => Columns(source, 0);
+
+        private System.Collections.Generic.IReadOnlyList<SqlPrompter.Core.Model.DbColumn> Columns(SqlPrompter.Core.Analysis.TableSource source, int hops)
         {
             var cache = Cache(source.Database, out var loader);
             var snapshot = cache.Current;
             if (snapshot == null)
             {
                 return null;
+            }
+
+            // A synonym of that database that points into yet another database of the server (#574).
+            var next = SqlPrompter.Core.Completion.Readiness.RemoteSynonymTarget(source, snapshot);
+            if (next != null)
+            {
+                return next.NameParts.Count == 3 && hops < 8 ? Columns(next, hops + 1) : null;
             }
 
             var found = SqlPrompter.Core.Completion.Readiness.Resolve(source, snapshot);
@@ -283,13 +292,21 @@ namespace SqlPrompter.Ssms
         }
 
         /// <summary>Where the load of the columns of a table of another database stands: its database first, then (for system objects) the columns.</summary>
-        public SqlPrompter.Metadata.LinkedLoadStatus ColumnStatus(SqlPrompter.Core.Analysis.TableSource source)
+        public SqlPrompter.Metadata.LinkedLoadStatus ColumnStatus(SqlPrompter.Core.Analysis.TableSource source) => ColumnStatus(source, 0);
+
+        private SqlPrompter.Metadata.LinkedLoadStatus ColumnStatus(SqlPrompter.Core.Analysis.TableSource source, int hops)
         {
             var cache = Cache(source.Database, out _);
             var snapshot = cache.Current;
             if (snapshot == null)
             {
                 return cache.Status;
+            }
+
+            var next = SqlPrompter.Core.Completion.Readiness.RemoteSynonymTarget(source, snapshot);
+            if (next != null)
+            {
+                return next.NameParts.Count == 3 && hops < 8 ? ColumnStatus(next, hops + 1) : SqlPrompter.Metadata.LinkedLoadStatus.Done;
             }
 
             var found = SqlPrompter.Core.Completion.Readiness.Resolve(source, snapshot);
