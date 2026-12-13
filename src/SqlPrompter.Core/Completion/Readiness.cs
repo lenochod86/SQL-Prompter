@@ -89,9 +89,32 @@ namespace SqlPrompter.Core.Completion
             return FollowSynonym(metadata.FindObject(string.IsNullOrEmpty(source.Schema) ? null : source.Schema, source.ObjectName), metadata);
         }
 
+        /// <summary>True for a source whose columns come from another database or a linked server: a three-part name of another database,
+        /// a four-part name, or a synonym of this database that points there (#443, #574).</summary>
+        public static bool IsRemote(TableSource source, IDatabaseMetadata metadata) =>
+            source.Kind == TableSourceKind.Object && (source.NameParts.Count == 4 || IsOtherDatabase(source, metadata) || RemoteSynonymTarget(source, metadata) != null);
+
+        /// <summary>
+        /// The table a synonym of this database stands for when it points into another database of the server (database.schema.table)
+        /// or to a linked server (server.database.schema.table), followed through a chain of synonyms of this database (#574).
+        /// The result has the name parts of the target and the alias and scope of the source; null if the source is not such a synonym.
+        /// </summary>
+        public static TableSource RemoteSynonymTarget(TableSource source, IDatabaseMetadata metadata)
+        {
+            var synonym = Resolve(source, metadata);
+            var target = synonym != null && synonym.Kind == DbObjectKind.Synonym ? synonym.SynonymTarget : null;
+            if (target == null || !(target.Count == 4 || (target.Count == 3 && !string.Equals(target[0], metadata.DatabaseName, StringComparison.OrdinalIgnoreCase))))
+            {
+                return null;
+            }
+
+            return new TableSource(TableSourceKind.Object, target, source.Alias, source.ScopeLevel) { TokenIndex = source.TokenIndex };
+        }
+
         /// <summary>
         /// A synonym has no columns of its own: its columns are those of the object it points to in this database.
-        /// Returns the synonym itself if the target is elsewhere or unknown, so that nothing is offered for it.
+        /// Returns the synonym itself if the target is elsewhere or unknown, so that nothing is offered for it here
+        /// (a target in another database or on a linked server is found by <see cref="RemoteSynonymTarget"/>).
         /// </summary>
         public static DbObject FollowSynonym(DbObject dbObject, IDatabaseMetadata metadata)
         {
@@ -160,6 +183,7 @@ namespace SqlPrompter.Core.Completion
             }
 
             var missing = new List<DbObject>();
+            var remote = false;
             foreach (var source in needed)
             {
                 var scripted = script.Resolve(source, metadata);
@@ -167,6 +191,14 @@ namespace SqlPrompter.Core.Completion
                 {
                     // CTE, temporary table, table variable or derived table; SELECT * in it needs the columns of database objects.
                     missing.AddRange(scripted.MissingColumns.Where(m => !missing.Contains(m)));
+                    continue;
+                }
+
+                if (IsRemote(source, metadata))
+                {
+                    // Another database or a linked server: its columns load through SuggestionOptions.RemoteColumns, not with this database,
+                    // and the columns of the other sources are still requested (#574).
+                    remote |= source.ScopeLevel == 0 || source == context.QualifiedSource;
                     continue;
                 }
 
@@ -190,7 +222,7 @@ namespace SqlPrompter.Core.Completion
 
             return missing.Count > 0
                 ? new Readiness(ReadinessState.NeedsColumns, missing)
-                : new Readiness(ReadinessState.Ready, null);
+                : new Readiness(remote ? ReadinessState.Unsupported : ReadinessState.Ready, null);
         }
     }
 }
