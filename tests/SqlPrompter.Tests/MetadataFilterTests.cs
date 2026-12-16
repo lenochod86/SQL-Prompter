@@ -104,27 +104,27 @@ namespace SqlPrompter.Tests
         }
 
         [Fact]
-        public void LinkedServersSwitchedOffLoadNothing()
+        public async System.Threading.Tasks.Task LinkedServersSwitchedOffLoadNothing()
         {
             var filter = Filter(MetadataLoadMode.All, false);
             Assert.Empty(filter.Apply(Shop(), "srv").LinkedServers);
             var loader = filter.Wrap(new FakeLoader(), "srv");
-            Assert.Empty(loader.LoadLinkedDatabasesAsync("REMOTE", CancellationToken.None).Result);
-            Assert.Empty(loader.LoadLinkedObjectsAsync("REMOTE", "db", CancellationToken.None).Result);
-            Assert.Empty(loader.LoadLinkedColumnsAsync("REMOTE", "db", "dbo", "t", CancellationToken.None).Result);
-            Assert.Equal(new[] { "REMOTE" }, Filter(MetadataLoadMode.All, true).Wrap(new FakeLoader(), "srv").LoadAsync(CancellationToken.None).Result.LinkedServers);
+            Assert.Empty((await loader.LoadLinkedDatabasesAsync("REMOTE", CancellationToken.None)));
+            Assert.Empty((await loader.LoadLinkedObjectsAsync("REMOTE", "db", CancellationToken.None)));
+            Assert.Empty((await loader.LoadLinkedColumnsAsync("REMOTE", "db", "dbo", "t", CancellationToken.None)));
+            Assert.Equal(new[] { "REMOTE" }, (await Filter(MetadataLoadMode.All, true).Wrap(new FakeLoader(), "srv").LoadAsync(CancellationToken.None)).LinkedServers);
         }
 
         [Fact]
-        public void TheWrappedLoaderFiltersTheLoadedSnapshot()
+        public async System.Threading.Tasks.Task TheWrappedLoaderFiltersTheLoadedSnapshot()
         {
             var loader = Filter(MetadataLoadMode.OnlyThese, true, ("", "Shop", "dbo")).Wrap(new FakeLoader(), "srv");
-            Assert.Equal(new[] { "Orders" }, loader.LoadAsync(CancellationToken.None).Result.Objects.Select(o => o.Name));
-            Assert.Equal("v1", loader.GetVersionAsync(CancellationToken.None).Result);
+            Assert.Equal(new[] { "Orders" }, (await loader.LoadAsync(CancellationToken.None)).Objects.Select(o => o.Name));
+            Assert.Equal("v1", (await loader.GetVersionAsync(CancellationToken.None)));
 
             // The database of the connection decides, not the name the snapshot carries.
             var byConnection = Filter(MetadataLoadMode.AllExceptThese, true, ("", "Sales", "archive")).Wrap(new FakeLoader(), "srv", "Sales");
-            Assert.DoesNotContain("archive", byConnection.LoadAsync(CancellationToken.None).Result.Schemas);
+            Assert.DoesNotContain("archive", (await byConnection.LoadAsync(CancellationToken.None)).Schemas);
         }
 
         [Fact]
