@@ -19,7 +19,19 @@ namespace SqlPrompter.Core.Snippets
         /// <summary>Replaces <c>$DBNAME$</c>, the database of the window.</summary>
         public string DatabaseName { get; set; } = string.Empty;
 
-        /// <summary>Replaces <c>$DATE(format)$</c>; the clock is a parameter so that tests do not depend on the time.</summary>
+        /// <summary>Replaces <c>$SERVER$</c>, the server the window is connected to.</summary>
+        public string ServerName { get; set; } = string.Empty;
+
+        /// <summary>Replaces <c>$MACHINE$</c>, the name of this computer.</summary>
+        public string MachineName { get; set; } = string.Empty;
+
+        /// <summary>Reads the text of the clipboard for <c>$PASTE$</c>; called only when the snippet uses it.</summary>
+        public Func<string> Clipboard { get; set; } = () => string.Empty;
+
+        /// <summary>Makes the value of <c>$GUID$</c>; a parameter so that tests get a known value.</summary>
+        public Func<Guid> NewGuid { get; set; } = Guid.NewGuid;
+
+        /// <summary>Replaces <c>$DATE(format)$</c> and <c>$TIME(format)$</c>; the clock is a parameter so that tests do not depend on the time.</summary>
         public DateTime Now { get; set; } = DateTime.Now;
 
         /// <summary>The line ending of the document (CRLF in SSMS).</summary>
@@ -79,13 +91,17 @@ namespace SqlPrompter.Core.Snippets
 
     /// <summary>
     /// Turns a snippet into text: built-in placeholders (<c>$CURSOR$</c>, <c>$SELECTEDTEXT$</c>, <c>$SELECTIONSTART$</c> and
-    /// <c>$SELECTIONEND$</c>, <c>$DATE(format)$</c>, <c>$USER$</c>, <c>$DBNAME$</c>) are resolved, custom fields (<c>$name$</c>) get
-    /// their default values and are listed with all their positions so that they can be edited in the text. <c>$$</c> is a dollar sign.
+    /// <c>$SELECTIONEND$</c>, <c>$DATE(format)$</c>, <c>$TIME(format)$</c>, <c>$USER$</c>, <c>$DBNAME$</c>, <c>$SERVER$</c>, <c>$MACHINE$</c>,
+    /// <c>$GUID$</c>, <c>$PASTE$</c>) are resolved, custom fields (<c>$name$</c>) and SSMS template parameters (<c>&lt;name, type, default&gt;</c>)
+    /// get their default values and are listed with all their positions so that they can be edited in the text. <c>$$</c> is a dollar sign.
     /// </summary>
     public static class SnippetExpander
     {
+        /// <summary>An SSMS template parameter <c>&lt;name, type, default&gt;</c>; the type and the default may be empty (<c>&lt;Author,,Name&gt;</c>).</summary>
+        public const string TemplateParameterPattern = @"<(?<tname>[A-Za-z_][^<>,$\r\n]*?)\s*,(?<ttype>[^<>,\r\n]*),(?<tvalue>[^<>\r\n]*)>";
+
         private static readonly Regex Token = new Regex(
-            @"\$\$|\$(?<name>[A-Za-z_][A-Za-z0-9_]*)(?:\((?<arg>[^()$]*)\))?\$",
+            @"\$\$|\$(?<name>[A-Za-z_][A-Za-z0-9_]*)(?:\((?<arg>[^()$]*)\))?\$|" + TemplateParameterPattern,
             RegexOptions.CultureInvariant);
 
         public static ExpandedSnippet Expand(Snippet snippet, SnippetContext context)
@@ -116,7 +132,17 @@ namespace SqlPrompter.Core.Snippets
                     continue;
                 }
 
+                if (match.Groups["tname"].Success)
+                {
+                    // An SSMS template parameter: a field whose default comes from the template unless the snippet sets one.
+                    var parameter = match.Groups["tname"].Value.Trim();
+                    var templateDefault = match.Groups["tvalue"].Value.Trim();
+                    AddField(parameter, defaults.TryGetValue(parameter, out var set) ? set : templateDefault.Length > 0 ? templateDefault : parameter);
+                    continue;
+                }
+
                 var name = match.Groups["name"].Value;
+                var arg = match.Groups["arg"].Success ? match.Groups["arg"].Value : null;
                 switch (name.ToUpperInvariant())
                 {
                     case "CURSOR":
@@ -141,20 +167,40 @@ namespace SqlPrompter.Core.Snippets
                     case "DBNAME":
                         text.Append(context.DatabaseName ?? string.Empty);
                         break;
+                    case "SERVER":
+                        text.Append(context.ServerName ?? string.Empty);
+                        break;
+                    case "MACHINE":
+                        text.Append(context.MachineName ?? string.Empty);
+                        break;
+                    case "GUID":
+                        text.Append((context.NewGuid ?? Guid.NewGuid)().ToString("D").ToUpperInvariant());
+                        break;
+                    case "PASTE":
+                        text.Append(context.Clipboard?.Invoke() ?? string.Empty);
+                        break;
                     case "DATE":
-                        text.Append(FormatDate(context.Now, match.Groups["arg"].Success ? match.Groups["arg"].Value : null));
+                        text.Append(FormatDate(context.Now, arg, "d"));
+                        break;
+                    case "TIME":
+                        text.Append(FormatDate(context.Now, arg, "T"));
                         break;
                     default:
-                        if (!offsets.TryGetValue(name, out var list))
-                        {
-                            offsets[name] = list = new List<int>();
-                            fields.Add(new SnippetField(name, defaults.TryGetValue(name, out var value) ? value : name, list));
-                        }
-
-                        list.Add(text.Length);
-                        text.Append(fields.First(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase)).DefaultValue);
+                        AddField(name, defaults.TryGetValue(name, out var value) ? value : name);
                         break;
                 }
+            }
+
+            void AddField(string name, string defaultValue)
+            {
+                if (!offsets.TryGetValue(name, out var list))
+                {
+                    offsets[name] = list = new List<int>();
+                    fields.Add(new SnippetField(name, defaultValue, list));
+                }
+
+                list.Add(text.Length);
+                text.Append(fields.First(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase)).DefaultValue);
             }
 
             text.Append(body, position, body.Length - position);
@@ -171,11 +217,11 @@ namespace SqlPrompter.Core.Snippets
             return new ExpandedSnippet(text.ToString(), cursor >= 0 ? cursor : text.Length, selectionStart, selectionEnd, fields);
         }
 
-        private static string FormatDate(DateTime now, string format)
+        private static string FormatDate(DateTime now, string format, string standard)
         {
             try
             {
-                return string.IsNullOrEmpty(format) ? now.ToString("d", CultureInfo.CurrentCulture) : now.ToString(format, CultureInfo.CurrentCulture);
+                return string.IsNullOrEmpty(format) ? now.ToString(standard, CultureInfo.CurrentCulture) : now.ToString(format, CultureInfo.CurrentCulture);
             }
             catch (FormatException)
             {

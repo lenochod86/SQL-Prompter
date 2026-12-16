@@ -59,6 +59,9 @@ namespace SqlPrompter.Ssms
                 SelectedText = selectedText ?? (selection.IsEmpty ? string.Empty : selection.SelectedSpans[0].GetText()),
                 User = connection != null && !string.IsNullOrEmpty(connection.UserName) ? connection.UserName : Environment.UserName,
                 DatabaseName = SqlBatch.FindUsedDatabase(snapshot, span.Start.Position) ?? connection?.Database ?? string.Empty,
+                ServerName = connection?.Server ?? string.Empty,
+                MachineName = Environment.MachineName,
+                Clipboard = ReadClipboard,
                 NewLine = string.IsNullOrEmpty(line.GetLineBreakText()) ? "\r\n" : line.GetLineBreakText(),
                 Indent = lineText.Substring(0, Math.Min(indentLength, span.Start.Position - line.Start.Position)),
             };
@@ -130,6 +133,20 @@ namespace SqlPrompter.Ssms
             catch (Exception ex)
             {
                 Log.Error("Opening the list after a snippet failed", ex);
+            }
+        }
+
+        /// <summary>The text of the clipboard for $PASTE$ (#591); empty when it holds no text or is locked by another program.</summary>
+        private static string ReadClipboard()
+        {
+            try
+            {
+                return System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : string.Empty;
+            }
+            catch (System.Runtime.InteropServices.ExternalException ex)
+            {
+                Log.Error("Reading the clipboard for $PASTE$ failed", ex);
+                return string.Empty;
             }
         }
     }

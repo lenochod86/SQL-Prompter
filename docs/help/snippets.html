@@ -43,9 +43,16 @@
   <tr><th style="width:190px">Placeholder</th><th>Replaced by</th></tr>
   <tr><td><code>$CURSOR$</code></td><td>Where the caret ends.</td></tr>
   <tr><td><code>$SELECTEDTEXT$</code></td><td>The selected text (for <em>Surround Selection With Snippet</em>).</td></tr>
-  <tr><td><code>$USER$</code></td><td>The name of the Windows user.</td></tr>
+  <tr><td><code>$SELECTIONSTART$</code> <code>$SELECTIONEND$</code></td><td>The text between them is selected after the insertion.</td></tr>
+  <tr><td><code>$USER$</code></td><td>The login of the connection; with Windows authentication or without a connection, the Windows user.</td></tr>
   <tr><td><code>$DBNAME$</code></td><td>The database of the window.</td></tr>
   <tr><td><code>$DATE(format)$</code></td><td>The current date in a .NET format, for example <code>$DATE(yyyy-MM-dd)$</code>.</td></tr>
+  <tr><td><code>$TIME(format)$</code></td><td>The current time in a .NET format, for example <code>$TIME(HH:mm)$</code>; <code>$TIME$</code> uses the long time pattern.</td></tr>
+  <tr><td><code>$SERVER$</code></td><td>The server the window is connected to.</td></tr>
+  <tr><td><code>$MACHINE$</code></td><td>The name of this computer.</td></tr>
+  <tr><td><code>$GUID$</code></td><td>A new GUID in upper case, as <code>NEWID()</code> prints it.</td></tr>
+  <tr><td><code>$PASTE$</code></td><td>The text of the clipboard.</td></tr>
+  <tr><td><code>&lt;name, type, default&gt;</code></td><td>An SSMS template parameter: a field like <code>$field$</code> whose default is the third part (the name when it is empty), so templates copied from SSMS work as snippets.</td></tr>
   <tr><td><code>$field$</code></td><td>A custom field. Its default value is set in the <em>Custom fields</em> table of the manager and shown highlighted when the snippet is inserted.</td></tr>
 </table>
 
