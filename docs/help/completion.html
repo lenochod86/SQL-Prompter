@@ -102,10 +102,15 @@
   <img src="images/parameter-info.png" alt="Parameter info over the caret line">
   <figcaption>Parameter info for <code>EXEC sales.GetOrdersOfCustomer</code>: the current parameter is in bold.</figcaption>
 </figure>
-<p>Typing <code>(</code> or <code>,</code> in a call of a function of the database, or a space after <code>EXEC procedure</code>, shows the signature above the caret line with the current parameter in bold. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> (<b>Parameter Info</b>) shows it on demand. It follows the caret and closes when the caret leaves the call or on <kbd>Esc</kbd>. Functions of the database and procedures are covered; built-in functions are not.</p>
+<p>Typing <code>(</code> or <code>,</code> in a call of a function of the database, or a space after <code>EXEC procedure</code>, shows the signature above the caret line with the current parameter in bold. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> (<b>Parameter Info</b>) shows it on demand. It follows the caret and closes when the caret leaves the call or on <kbd>Esc</kbd>.</p>
+<figure>
+  <img src="images/parameter-info-builtin.png" alt="Parameter info of DATEADD">
+  <figcaption>A built-in function: its signature, what it returns and one line about it.</figcaption>
+</figure>
+<p>Built-in functions (<code>DATEADD</code>, <code>CONVERT</code>, <code>STRING_AGG</code>, <code>JSON_VALUE</code>, about 150 in all) show their signature too, with what they return, one line about them and the first version of SQL Server that has them. SSMS's own signature of the function is closed while ours is open, so it is not shown twice. In the first argument of <code>DATEADD</code>, <code>DATEDIFF</code>, <code>DATEDIFF_BIG</code>, <code>DATEPART</code>, <code>DATENAME</code>, <code>DATETRUNC</code> and <code>DATE_BUCKET</code> the list offers the date parts (<code>year</code>, <code>month</code>, <code>day</code> …).</p>
 
 <h2>Tooltip over names</h2>
-<p>Resting the mouse on an alias, table, view, column, variable, function or procedure says what it is: the type, the columns, the parameters, and, when available, the description and a part of the script. It uses the loaded metadata (<em>Show a tooltip over names</em>).</p>
+<p>Resting the mouse on an alias, table, view, column, variable, function or procedure says what it is: the type, the columns, the parameters, and, when available, the description and a part of the script. It uses the loaded metadata (<em>Show a tooltip over names</em>). Over a built-in function followed by <code>(</code> it adds what the function returns, one line about it, the version that brought it and a link to its Microsoft documentation (opened in the browser only when you click it).</p>
 
 <h2 id="metadata">Metadata and when it refreshes</h2>
 <ul>

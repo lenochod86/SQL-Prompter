@@ -43,6 +43,9 @@ namespace SqlPrompter.Core.Navigation
         public int Length { get; }
 
         public string Text { get; }
+
+        /// <summary>The Microsoft documentation of a built-in function (#585), which the tooltip links to; null for anything else.</summary>
+        public string DocumentationUrl { get; internal set; }
     }
 
     /// <summary>
@@ -55,9 +58,15 @@ namespace SqlPrompter.Core.Navigation
         /// <param name="otherDatabase">The loaded metadata of another database of the server (null while it loads), for names such as <c>Db.dbo.Table</c> and aliases of them (#443).</param>
         public static HoverText At(string batch, int offset, IDatabaseMetadata metadata, Func<string, IDatabaseMetadata> otherDatabase = null)
         {
-            if (string.IsNullOrEmpty(batch) || metadata == null)
+            if (string.IsNullOrEmpty(batch))
             {
                 return null;
+            }
+
+            var function = BuiltInFunctionAt(batch, offset);
+            if (function != null || metadata == null)
+            {
+                return function;
             }
 
             var tokens = Lexer.Tokenize(batch);
@@ -530,5 +539,35 @@ namespace SqlPrompter.Core.Navigation
 
             return null;
         }
+
+        /// <summary>
+        /// The signature and description of a built-in function (#585) when the mouse rests on its name before the opening parenthesis (<c>ISNULL(</c>);
+        /// not after a dot (a method or a function of a schema) and not for CHAR(n) as a data type.
+        /// </summary>
+        private static HoverText BuiltInFunctionAt(string batch, int offset)
+        {
+            var tokens = Lexer.Tokenize(batch).Where(t => t.Kind != TokenKind.Comment).ToList();
+            var index = tokens.FindIndex(t => t.Start <= offset && offset < t.End);
+            if (index < 0 || tokens[index].Kind != TokenKind.Word || index + 1 >= tokens.Count || tokens[index + 1].Kind != TokenKind.OpenParen ||
+                (index > 0 && tokens[index - 1].Kind == TokenKind.Dot))
+            {
+                return null;
+            }
+
+            var function = BuiltInFunctionCatalog.Find(tokens[index].Text);
+            if (function == null || ((function.Name == "CHAR" || function.Name == "NCHAR") && index > 0 && IsTypeOwner(tokens[index - 1])))
+            {
+                return null;
+            }
+
+            var text = "Built-in function " + function.Signature + "\nReturns " + function.Returns + ".\n" + function.Description +
+                (function.VersionText == null ? string.Empty : "\n" + function.VersionText + ".");
+            // SSMS shows its own first line ("built-in function ISNULL(expression, replacement_value) RETURNS", verified in SSMS 22): ours is left out there.
+            return new HoverText(tokens[index].Start, tokens[index].End - tokens[index].Start, text, linesInSsms: 1) { DocumentationUrl = function.DocumentationUrl };
+        }
+
+        /// <summary>A token a data type can follow: a variable, AS or a column name (a reserved word is not one).</summary>
+        private static bool IsTypeOwner(Token previous) =>
+            previous.Kind == TokenKind.Variable || previous.IsWord("AS") || (previous.IsNamePart && !(previous.Kind == TokenKind.Word && Keywords.IsReserved(previous.Text)));
     }
 }

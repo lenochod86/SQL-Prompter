@@ -70,7 +70,7 @@
 <h2>Known limits</h2>
 <ul>
   <li><b>The SSMS API is unsupported.</b> The extension relies on undocumented parts of SSMS 22. At each start it probes them (the compatibility check). When one is missing in a newer build, only the features that need it are switched off (the connection of the window, opening windows, restoring tabs, the results grid, the execute hook, the Ctrl+Left/Right keys) and a message names them once. It was tested with SSMS 22.11 (build 22.11.12328.437).</li>
-  <li>Built-in functions do not have parameter info; columns of tables in other databases and of names with a server part (beyond the four-part case) are not completed.</li>
+  <li>Columns of tables in other databases and of names with a server part (beyond the four-part case) are not completed.</li>
   <li>Entra ID connections have no metadata (keywords and functions only).</li>
   <li>A snippet body box has no undo.</li>
   <li>Not every SQL Prompt option has a counterpart; the import of settings and styles reports what was left out.</li>

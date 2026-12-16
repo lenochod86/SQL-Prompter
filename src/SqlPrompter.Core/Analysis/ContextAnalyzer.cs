@@ -227,6 +227,16 @@ namespace SqlPrompter.Core.Analysis
                 }
             }
 
+            // DATEADD(|, DATEDIFF(|, DATEPART(|: the first argument is a date part (#585).
+            if (qualifier.Count == 0 && anchor.Kind == TokenKind.OpenParen && anchorIndex >= 1 && tokens[anchorIndex - 1].Kind == TokenKind.Word &&
+                BuiltInFunctionCatalog.TakesDatePart(tokens[anchorIndex - 1].Text) && (anchorIndex < 2 || tokens[anchorIndex - 2].Kind != TokenKind.Dot))
+            {
+                var dateParts = Make(ContextKind.Keyword);
+                dateParts.PreferredKeywords = BuiltInFunctionCatalog.DatePartsOf(tokens[anchorIndex - 1].Text);
+                dateParts.OnlyExpectedKeywords = true;
+                return dateParts;
+            }
+
             // ALTER PROCEDURE |, CREATE OR ALTER VIEW |, DROP TRIGGER |: the modules of that kind only.
             if (qualifier.Count <= 1 && TryModuleTarget(tokens, statementStart, anchorIndex, out var moduleKind, out var moduleAction))
             {

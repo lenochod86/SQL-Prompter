@@ -22,6 +22,8 @@ namespace SqlPrompter.Ssms
         private readonly TextBlock text;
         private readonly Popup popup;
         private bool active;
+        private System.Windows.Threading.DispatcherTimer watch;
+        private int watchTicks;
 
         private ParameterInfoPopup(IWpfTextView view)
         {
@@ -88,7 +90,7 @@ namespace SqlPrompter.Ssms
                 var snapshot = caret.Snapshot;
                 ParameterInfo info = null;
                 var metadata = MetadataService.Current?.CacheForActiveWindow(out _, SqlBatch.FindUsedDatabase(snapshot, caret.Position))?.Current;
-                if (metadata != null && SqlBatch.TryGet(snapshot, caret.Position, out var batchStart, out var batch))
+                if (SqlBatch.TryGet(snapshot, caret.Position, out var batchStart, out var batch))
                 {
                     info = ParameterInfoFinder.Find(batch, caret.Position - batchStart, metadata);
                 }
@@ -102,6 +104,10 @@ namespace SqlPrompter.Ssms
                 Render(info);
                 Position(caret.Position);
                 popup.IsOpen = true;
+                if (info.Description != null)
+                {
+                    WatchSsmsSignatureHelp();
+                }
             }
             catch (Exception ex)
             {
@@ -131,6 +137,58 @@ namespace SqlPrompter.Ssms
             }
 
             text.Inlines.Add(new Run(")"));
+            if (info.Returns != null)
+            {
+                text.Inlines.Add(new Run(" returns " + info.Returns));
+            }
+
+            // A built-in function (#585): one line about it below the signature.
+            if (info.Description != null)
+            {
+                text.Inlines.Add(new LineBreak());
+                text.Inlines.Add(new Run(info.Description));
+            }
+        }
+
+        /// <summary>
+        /// SSMS shows its own signature of a built-in function (with other parameter names) about half a second after "(" or ","; with ours open it would be
+        /// shown twice (#585). Its session (of the editor's signature help broker) is closed as soon as it appears, checked every 100 ms for 1.5 s.
+        /// </summary>
+        private void WatchSsmsSignatureHelp()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            watchTicks = 0;
+            if (watch == null)
+            {
+                watch = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+                watch.Tick += (s, e) =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    if (!active || ++watchTicks > 15)
+                    {
+                        watch.Stop();
+                        return;
+                    }
+
+                    DismissSsmsSignatureHelp();
+                };
+            }
+
+            DismissSsmsSignatureHelp();
+            watch.Start();
+        }
+
+        private void DismissSsmsSignatureHelp()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+#pragma warning disable CS0618 // the signature help broker is the one the SQL editor of SSMS uses
+            var broker = (Package.GetGlobalService(typeof(Microsoft.VisualStudio.ComponentModelHost.SComponentModel)) as Microsoft.VisualStudio.ComponentModelHost.IComponentModel)
+                ?.GetService<Microsoft.VisualStudio.Language.Intellisense.ISignatureHelpBroker>();
+            if (broker != null && broker.IsSignatureHelpActive(view))
+            {
+                broker.DismissAllSessions(view);
+            }
+#pragma warning restore CS0618
         }
 
         private void Position(int position)
