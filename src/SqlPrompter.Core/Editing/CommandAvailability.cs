@@ -44,6 +44,7 @@ namespace SqlPrompter.Core.Editing
         RenameSymbol,
         InlineExec,
         InsertToUpdate,
+        FindInvalidObjects,
     }
 
     /// <summary>What a command needs. A command needs all the flags it has.</summary>
@@ -146,6 +147,7 @@ namespace SqlPrompter.Core.Editing
             [MenuCommandKind.RenameSymbol] = CommandNeeds.Editor,
             [MenuCommandKind.InlineExec] = CommandNeeds.Editor,
             [MenuCommandKind.InsertToUpdate] = CommandNeeds.Editor,
+            [MenuCommandKind.FindInvalidObjects] = CommandNeeds.Editor | CommandNeeds.Connection,
 
             // A selection as well.
             [MenuCommandKind.UnformatSelection] = CommandNeeds.Editor | CommandNeeds.Selection,
