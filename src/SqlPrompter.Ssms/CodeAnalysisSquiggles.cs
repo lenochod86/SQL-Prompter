@@ -153,12 +153,33 @@ namespace SqlPrompter.Ssms
             }
         }
 
+        /// <summary>The squiggles of a SQL editor, or null for another view.</summary>
+        internal static Squiggles Of(ITextView view) =>
+            view != null && view.Properties.TryGetProperty(typeof(Squiggles), out Squiggles squiggles) ? squiggles : null;
+
+        /// <summary>The issues of the last analysis (the Code Analysis Issues window shows them, #586).</summary>
+        internal IReadOnlyList<CodeIssue> Issues => issues;
+
+        /// <summary>The text the issues were found in; null before the first analysis.</summary>
+        internal ITextSnapshot Snapshot => snapshot;
+
+        /// <summary>Raised on the UI thread when an analysis has finished.</summary>
+        internal event EventHandler IssuesChanged;
+
         private void SetIssues(IReadOnlyList<CodeIssue> found, ITextSnapshot of)
         {
             issues = found;
             snapshot = of;
             HideTip();
             Draw();
+            try
+            {
+                IssuesChanged?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Updating the list of code analysis issues failed", ex);
+            }
         }
 
         private void Draw()

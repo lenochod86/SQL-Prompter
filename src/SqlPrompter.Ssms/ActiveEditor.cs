@@ -16,8 +16,21 @@ namespace SqlPrompter.Ssms
         public static IWpfTextView GetView()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            return Get(true);
+        }
+
+        /// <summary>The text view that was active last, also while a tool window has the focus (the Code Analysis Issues window follows it, #586).</summary>
+        public static IWpfTextView GetLastView()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            return Get(false);
+        }
+
+        private static IWpfTextView Get(bool mustHaveFocus)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
             if (!(Package.GetGlobalService(typeof(SVsTextManager)) is IVsTextManager manager) ||
-                manager.GetActiveView(1, null, out var vsView) != VSConstants.S_OK || vsView == null)
+                manager.GetActiveView(mustHaveFocus ? 1 : 0, null, out var vsView) != VSConstants.S_OK || vsView == null)
             {
                 return null;
             }

@@ -13,10 +13,12 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 62)]
+    [ProvideMenuResource("Menus.ctmenu", 63)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
+    // The code analysis issues dock under the editor like the Output window (#586).
+    [ProvideToolWindow(typeof(CodeIssuesToolWindowPane), Style = VsDockStyle.Tabbed, Window = "34e76e81-ee4a-11d0-ae2e-00a0c90fffc3", Orientation = ToolWindowOrientation.Bottom)]
     public sealed class SqlPrompterPackage : AsyncPackage
     {
         public const string PackageGuidString = "a3a4db19-c58e-4eac-8a84-ba61357b9b01";
@@ -79,14 +81,36 @@ namespace SqlPrompter.Ssms
         public const int AddBracketsId = 0x0141;
         public const int ApplyCasingId = 0x0142;
         public const int RunBatchAtCaretId = 0x0143;
+        public const int ShowCodeIssuesId = 0x0144;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
         private ExecutionHooks executionHooks;
         private TabSessionService tabSession;
 
+        private static SqlPrompterPackage instance;
+
+        /// <summary>Shows the Code Analysis Issues tool window (#586), created at the first use; it follows the active SQL editor itself.</summary>
+        internal static void ShowCodeIssues()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                var pane = instance?.FindToolWindow(typeof(CodeIssuesToolWindowPane), 0, true);
+                if (pane?.Frame is Microsoft.VisualStudio.Shell.Interop.IVsWindowFrame frame)
+                {
+                    Microsoft.VisualStudio.ErrorHandler.ThrowOnFailure(frame.Show());
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Showing the Code Analysis Issues window failed", ex);
+            }
+        }
+
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
         {
+            instance = this;
             Log.Write("SQL Prompter " + (UpdateService.CurrentVersion()?.ToString() ?? typeof(SqlPrompterPackage).Assembly.GetName().Version.ToString()) + " loaded.");
             SnippetService.Start();
             UsageService.Start();
@@ -160,6 +184,7 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, RunStatementId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatement, () => RunStatement.Run(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementsUpToCaretId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatementsUpToCaret, () => RunStatement.RunUpToCaret(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunBatchAtCaretId, SqlPrompter.Core.Editing.MenuCommandKind.RunBatchAtCaret, () => RunStatement.RunBatch(ActiveEditor.GetView()));
+                commands.AddCommand(new MenuCommand((s, e) => ShowCodeIssues(), new CommandID(CommandSet, ShowCodeIssuesId)));
                 MenuState.Add(commands, CommandSet, ParameterInfoId, SqlPrompter.Core.Editing.MenuCommandKind.ParameterInfo, () => { if (ActiveEditor.GetView() is Microsoft.VisualStudio.Text.Editor.IWpfTextView view) { ParameterInfoPopup.Show(view); } });
             }
 

@@ -41,6 +41,13 @@
 </figure>
 <p>When the caret is on an issue that has a repair, a light bulb appears in the margin (<kbd>Ctrl</kbd>+<kbd>.</kbd> opens its menu). A repair is made only for the plain shapes it understands; otherwise the issue has only its message. <b>SQL Prompter &gt; Refactor &gt; Fix Code Analysis Issues</b> applies every repair in the script at once. Repairs include <code>= NULL</code> to <code>IS NULL</code>, <code>@@IDENTITY</code> to <code>SCOPE_IDENTITY()</code>, a type without a length, <code>TOP</code> without <code>ORDER BY</code>, <code>NOT IN (subquery)</code>, an old-style join, and, with metadata loaded, missing schemas.</p>
 
+<h2 id="issues-window">Code Analysis Issues window</h2>
+<figure>
+  <img src="images/code-analysis-issues.png" alt="The Code Analysis Issues window grouped by rule">
+  <figcaption>The issues of the script grouped by rule, with the details of the chosen issue on the right.</figcaption>
+</figure>
+<p><b>SQL Prompter &gt; Show Code Analysis Issues</b> (also in the quick actions, and <em>Show all code analysis issues</em> in the light bulb menu) opens a tool window that lists every issue of the active SQL editor: severity, rule code, message and place. It docks under the editor like the Output window and follows the editor you work in; the list refreshes whenever the background check finishes. The line at the top counts the warnings and hints, <b>Filter</b> keeps the issues whose rule code, rule name or message contains the words you type, and <b>Group by</b> shows them by <b>Rule</b> or <b>Severity</b> with a count per group. <kbd>Enter</kbd>, a double click or <b>Go To</b> selects the issue in the editor. The pane on the right tells the rule, its category and severity and why it matters; <b>Apply Fix</b> makes the repair of that one issue when it has one.</p>
+
 <h2>The rules</h2>
 <figure>
   <img src="images/settings-analysis.png" alt="Settings: Code analysis" width="640">

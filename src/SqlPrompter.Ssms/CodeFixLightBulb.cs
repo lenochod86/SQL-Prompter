@@ -16,7 +16,7 @@ using SqlPrompter.Core.Editing;
 #pragma warning disable VSTHRD010 // the metadata of the script is asked through MetadataOf, which switches to the UI thread itself
 namespace SqlPrompter.Ssms
 {
-    /// <summary>The light bulb of the editor (Ctrl+. and the bulb at the caret) offers the repair of the code analysis issue under the caret and the repair of all (#208).</summary>
+    /// <summary>The light bulb of the editor (Ctrl+. and the bulb at the caret) offers the repair of the code analysis issue under the caret the repair of all (#208) and the list of all issues (#586).</summary>
     [Export(typeof(ISuggestedActionsSourceProvider))]
     [Name("SqlPrompter.CodeFixes")]
     [ContentType(SqlContentType.Name)]
@@ -51,7 +51,7 @@ namespace SqlPrompter.Ssms
 
             var text = range.Snapshot.GetText();
             var all = CodeAnalyzer.Analyze(text, settings, MetadataOf(text));
-            return all.Where(i => i.Fix != null && i.Start <= range.End.Position && range.Start.Position <= i.Start + i.Length).ToList();
+            return all.Where(i => i.Start <= range.End.Position && range.Start.Position <= i.Start + i.Length).ToList();
         }
 
         /// <summary>The metadata of the database of the script; asked on the UI thread (the connection of the window is read there), never waits for the database.</summary>
@@ -83,7 +83,8 @@ namespace SqlPrompter.Ssms
             var actions = new List<ISuggestedAction>();
             try
             {
-                foreach (var issue in IssuesAt(range).Take(5))
+                var issues = IssuesAt(range);
+                foreach (var issue in issues.Where(i => i.Fix != null).Take(5))
                 {
                     actions.Add(new FixAction(buffer, range.Snapshot, issue));
                 }
@@ -91,6 +92,12 @@ namespace SqlPrompter.Ssms
                 if (actions.Count > 0)
                 {
                     actions.Add(new FixAllAction(buffer, range.Snapshot));
+                }
+
+                // Also an issue without a repair has the bulb: it opens the list of all issues (#586).
+                if (issues.Count > 0)
+                {
+                    actions.Add(new ShowIssuesAction(buffer, range.Snapshot));
                 }
             }
             catch (Exception ex)
@@ -204,6 +211,23 @@ namespace SqlPrompter.Ssms
             {
                 Buffer.Replace(new Span(0, current.Length), fixedText);
             }
+        }
+    }
+
+    /// <summary>Opens the Code Analysis Issues window (#586).</summary>
+    internal sealed class ShowIssuesAction : FixActionBase
+    {
+        public ShowIssuesAction(ITextBuffer buffer, ITextSnapshot snapshot)
+            : base(buffer, snapshot)
+        {
+        }
+
+        public override string DisplayText => "Show all code analysis issues";
+
+        public override void Invoke(CancellationToken cancellationToken)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            SqlPrompterPackage.ShowCodeIssues();
         }
     }
 }

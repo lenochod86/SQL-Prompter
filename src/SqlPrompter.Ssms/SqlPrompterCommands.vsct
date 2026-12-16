@@ -283,6 +283,12 @@
           <ButtonText>Quick Open Object</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidShowCodeIssues" priority="0x011B" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="EditingGroup" />
+        <Strings>
+          <ButtonText>Show Code Analysis Issues</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidFindInvalidObjects" priority="0x011B" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="EditingGroup" />
         <Strings>
@@ -541,6 +547,7 @@
       <IDSymbol name="cmdidAddBrackets" value="0x0141" />
       <IDSymbol name="cmdidApplyCasing" value="0x0142" />
       <IDSymbol name="cmdidRunBatchAtCaret" value="0x0143" />
+      <IDSymbol name="cmdidShowCodeIssues" value="0x0144" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />
