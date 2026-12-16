@@ -42,6 +42,7 @@ namespace SqlPrompter.Core.Editing
         public const string AddQuotesAndCommas = "addQuotesAndCommas";
         public const string ScriptOutline = "scriptOutline";
         public const string RenameSymbol = "renameSymbol";
+        public const string InlineExec = "inlineExec";
 
         /// <summary>The actions for the selection, or for the whole script when nothing is selected.</summary>
         public static IReadOnlyList<QuickAction> Actions(bool hasSelection)
@@ -51,6 +52,7 @@ namespace SqlPrompter.Core.Editing
             {
                 new QuickAction(Format, hasSelection ? "Format Selection" : "Format Document", "Formats " + scope + " with the formatting style."),
                 new QuickAction(RenameSymbol, "Rename Symbol", "Renames the variable, alias, temporary table, CTE or SQLCMD variable at the caret wherever it is in scope in the script (F2)."),
+                new QuickAction(InlineExec, "Inline EXEC", "Replaces the EXEC at the caret with the body of the procedure, or a scalar function call with its expression, in the script."),
                 new QuickAction(QualifyNames, "Qualify Object Names", "Adds the schema to tables and views in " + scope + "."),
                 new QuickAction(ExpandStars, "Expand All Select Stars", "Replaces every * in " + scope + " with the column list."),
                 new QuickAction(RemoveBrackets, "Remove Square Brackets", "Removes brackets that are not needed in " + scope + "."),

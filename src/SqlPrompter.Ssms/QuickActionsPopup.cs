@@ -465,6 +465,7 @@ namespace SqlPrompter.Ssms
                 case QuickActionCatalog.RemoveAs: RefactorCommands.Run(view, AliasRefactorings.RemoveAs, "AS removed from aliases"); break;
                 case QuickActionCatalog.ScriptOutline: ShowOutline(view); break;
                 case QuickActionCatalog.RenameSymbol: RenameSymbol.Run(view); break;
+                case QuickActionCatalog.InlineExec: InlineExec.Run(view); break;
                 case QuickActionCatalog.AddCommas: LineCommands.Run(view, LineTools.AddCommas, "commas"); break;
                 case QuickActionCatalog.AddQuotesAndCommas: LineCommands.Run(view, LineTools.AddQuotesAndCommas, "quotes and commas"); break;
             }
