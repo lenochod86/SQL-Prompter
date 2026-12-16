@@ -428,7 +428,106 @@ namespace SqlPrompter.Ssms
                 result.Add(new Entry("Snippet: " + snippet.Prefix, snippet.Description ?? string.Empty, () => { ThreadHelper.ThrowIfNotOnUIThread(); InsertSnippet(view, current, hasSelection); }));
             }
 
+            AddPalette(result);
             return result;
+        }
+
+        /// <summary>SSMS commands, on/off settings and the settings pages (#592), after the own actions and the snippets.</summary>
+        private static void AddPalette(List<Entry> result)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var dte = Package.GetGlobalService(typeof(EnvDTE.DTE)) as EnvDTE.DTE;
+            foreach (var command in CommandPalette.SsmsCommands)
+            {
+                EnvDTE.Command found;
+                try
+                {
+                    found = dte?.Commands.Item(command.CommandName, -1);
+                }
+                catch (ArgumentException)
+                {
+                    found = null;
+                }
+
+                if (found == null)
+                {
+                    MissingCommand(command.CommandName);
+                    continue;
+                }
+
+                var name = command.CommandName;
+                var key = KeyOf(found);
+                result.Add(new Entry("SSMS: " + command.Name + (key.Length > 0 ? "   (" + key + ")" : string.Empty), command.Description, () =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    try
+                    {
+                        dte.ExecuteCommand(name);
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error("Running the SSMS command " + name + " from the quick actions failed", ex);
+                        RefreshNow.SetStatus("SQL Prompter: SSMS cannot run " + command.Name + " here.");
+                    }
+                }));
+            }
+
+            var settings = SettingsService.Current;
+            foreach (var option in CommandPalette.Switches)
+            {
+                var current = option;
+                result.Add(new Entry(option.Label(settings), (option.IsOn(settings) ? "Turns it off. " : "Turns it on. ") + option.Description + " (Settings > " + option.Page + ")", () =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    var changed = current.Toggled(SettingsService.Current);
+                    SettingsService.Update(changed);
+                    RefreshNow.SetStatus("SQL Prompter: " + current.Name + (current.IsOn(changed) ? " is on." : " is off."));
+                }, () =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    SqlPrompterPackage.OpenSettings(current.Page);
+                }));
+            }
+
+            foreach (var page in CommandPalette.SettingsPages)
+            {
+                var title = page;
+                result.Add(new Entry("Settings: " + page, "Opens the settings window at the page " + page + ".", () =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    SqlPrompterPackage.OpenSettings(title);
+                }));
+            }
+        }
+
+        private static readonly HashSet<string> LoggedMissing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        private static void MissingCommand(string name)
+        {
+            if (LoggedMissing.Add(name))
+            {
+                Log.Write("Quick actions: SSMS has no command " + name + "; it is left out.");
+            }
+        }
+
+        /// <summary>The first key of the command without its scope (<c>Ctrl+N</c> of <c>Global::Ctrl+N</c>), or empty.</summary>
+        private static string KeyOf(EnvDTE.Command command)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                if (command.Bindings is object[] bindings && bindings.Length > 0 && bindings[0] is string binding)
+                {
+                    var index = binding.IndexOf("::", StringComparison.Ordinal);
+                    return index >= 0 ? binding.Substring(index + 2) : binding;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Reading the keys of " + command.Name + " failed", ex);
+            }
+
+            return string.Empty;
         }
 
         private static void InsertSnippet(IWpfTextView view, SqlPrompter.Core.Snippets.Snippet snippet, bool hasSelection)
