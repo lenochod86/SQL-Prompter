@@ -108,6 +108,13 @@ namespace SqlPrompter.Ssms
                 return list.OnKey(key);
             }
 
+            if (key == System.Windows.Input.Key.Enter || key == System.Windows.Input.Key.Tab)
+            {
+                // The editor's own handler would commit a session whose list is no longer shown (#573); the key then does what it does without a list.
+                SqlCompletionPresenter.DismissStaleSession(view, SqlCompletionSourceProvider.Current?.Broker, key.ToString());
+                return false;
+            }
+
             // The editor's own session stops at the ends of its list; the presenter wraps there (#557).
             var step = key == System.Windows.Input.Key.Down ? 1 : key == System.Windows.Input.Key.Up ? -1 : 0;
             return step != 0 && view.Properties.TryGetProperty(typeof(SqlCompletionPresenter), out SqlCompletionPresenter presenter) && presenter.WrapSelection(step);

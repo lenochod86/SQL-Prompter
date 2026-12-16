@@ -28,6 +28,12 @@ namespace SqlPrompter.Ssms
 
         public bool ExecuteCommand(ReturnKeyCommandArgs args, CommandExecutionContext executionContext)
         {
+            // A session whose list is no longer shown would insert its first item over the text inserted before; Enter then only adds a line (#573).
+            if (SqlCompletionPresenter.DismissStaleSession(args.TextView, Broker, "Enter"))
+            {
+                return false;
+            }
+
             var session = Broker.GetSession(args.TextView);
             if (session == null)
             {

@@ -737,6 +737,7 @@ namespace SqlPrompter.Ssms
         public CommitResult TryCommit(IAsyncCompletionSession session, ITextBuffer buffer, CompletionItem item, char typedChar, CancellationToken token)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            Log.Write("The editor's completion session commits '" + item.DisplayText + "' (" + InvokedList.KeyName(typedChar) + ").");
             return Commit(session.TextView, session.ApplicableToSpan, buffer, item, typedChar);
         }
 

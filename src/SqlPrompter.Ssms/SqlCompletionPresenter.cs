@@ -254,6 +254,7 @@ namespace SqlPrompter.Ssms
             ReadSizeSettings();
             kindBrushes = null;
             ownerSession = session;
+            session.Properties[ShownKey] = true;
             Update(session, presentation);
             popup.IsOpen = true;
             descriptionPopup.IsOpen = descriptionText.Text.Length > 0;
@@ -430,6 +431,36 @@ namespace SqlPrompter.Ssms
 
         /// <summary>True while the popup is shown.</summary>
         public bool IsOpen => popup.IsOpen;
+
+        /// <summary>Set on an editor's session once its list has been shown.</summary>
+        private const string ShownKey = "SqlPrompter.ListShown";
+
+        /// <summary>
+        /// Dismisses the editor's completion session of the view when it is a stale one: its list was shown and is no longer on the screen (the popup was
+        /// closed, or the list SQL Prompter runs itself took it over). A key that commits (Enter, Tab) must not reach it: it would insert its selected item,
+        /// the first one, over the text inserted just before (#573). True when a session was dismissed.
+        /// </summary>
+        internal static bool DismissStaleSession(ITextView view, IAsyncCompletionBroker broker, string key)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var session = broker?.GetSession(view);
+            if (session == null)
+            {
+                return false;
+            }
+
+            var wasShown = session.Properties.TryGetProperty(ShownKey, out bool shown) && shown;
+            var shownNow = view.Properties.TryGetProperty(typeof(SqlCompletionPresenter), out SqlCompletionPresenter presenter) &&
+                presenter.popup.IsOpen && ReferenceEquals(presenter.ownerSession, session);
+            if (!SqlPrompter.Core.Completion.EnterCommitRule.IsStaleSession(session.IsDismissed, wasShown, shownNow))
+            {
+                return false;
+            }
+
+            Log.Write("A stale completion session of the editor (its list is not shown) is dismissed before " + key + " reaches it.");
+            session.Dismiss();
+            return true;
+        }
 
         /// <summary>Opens the popup for a list given with <see cref="Present"/> (the editor's session opens it through <see cref="Open"/>).</summary>
         /// <summary>The editor colors of the classes a suggestion can take (index = <see cref="SqlPrompter.Core.Snippets.SnippetHighlighter"/> class), read again each time the list opens (#418).</summary>
