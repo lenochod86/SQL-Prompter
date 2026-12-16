@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 
 namespace SqlPrompter.Core.History
@@ -16,7 +15,8 @@ namespace SqlPrompter.Core.History
             }
 
             var file = string.IsNullOrEmpty(document) ? tab?.File : document;
-            return string.IsNullOrEmpty(file) ? "(query)" : Path.GetFileName(file);
+            // Split on both separators: the names come from Windows, the tests also run on Linux.
+            return string.IsNullOrEmpty(file) ? "(query)" : file.Substring(file.LastIndexOfAny(new[] { '\\', '/' }) + 1);
         }
 
         /// <summary>server / database · the first line of the text that is not empty, shortened.</summary>
