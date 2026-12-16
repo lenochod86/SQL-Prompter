@@ -93,6 +93,7 @@ namespace SqlPrompter.Core.Editing
             new SettingSwitch("Rank by usage", "Completion", "Items you choose more often come first.", s => s.Behavior.RankByUsage, (s, v) => s.Behavior.RankByUsage = v),
             new SettingSwitch("Show a tooltip over names", "Completion", "Resting the mouse on a name says what it is.", s => s.Behavior.ShowHover, (s, v) => s.Behavior.ShowHover = v),
             new SettingSwitch("Show descriptions from the database", "Completion", "MS_Description of the selected object in the list.", s => s.Behavior.ShowDbDescriptions, (s, v) => s.Behavior.ShowDbDescriptions = v),
+            new SettingSwitch("Also refresh the SSMS IntelliSense cache", "Completion", "Refresh Metadata also runs Refresh Local Cache of SSMS.", s => s.Behavior.RefreshSsmsIntelliSense, (s, v) => s.Behavior.RefreshSsmsIntelliSense = v),
             new SettingSwitch("Load linked servers", "Connections", "Linked servers in four-part names.", s => s.Metadata.LoadLinkedServers, (s, v) => s.Metadata.LoadLinkedServers = v),
             new SettingSwitch("Add aliases to tables", "Aliases and qualification", "An alias with a table chosen after FROM or JOIN.", s => s.Aliases.AddAliases, (s, v) => s.Aliases.AddAliases = v),
             new SettingSwitch("Qualify objects with schema", "Aliases and qualification", "Tables and views as schema.name.", s => s.Aliases.QualifyObjectNames, (s, v) => s.Aliases.QualifyObjectNames = v),

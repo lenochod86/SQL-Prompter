@@ -47,6 +47,16 @@ namespace SqlPrompter.Tests
         }
 
         [Fact]
+        public void RefreshingTheSsmsCacheIsOnByDefaultAndSurvivesOldSettings()
+        {
+            Assert.True(new PrompterSettings().Behavior.RefreshSsmsIntelliSense);
+            Assert.True(SettingsJson.Deserialize("{\"behavior\":{\"suggestionsEnabled\":true}}").Behavior.RefreshSsmsIntelliSense);
+            var off = new PrompterSettings();
+            off.Behavior.RefreshSsmsIntelliSense = false;
+            Assert.False(SettingsJson.Deserialize(SettingsJson.Serialize(off)).Behavior.RefreshSsmsIntelliSense);
+        }
+
+        [Fact]
         public void NamesAreUnique()
         {
             Assert.Equal(CommandPalette.SsmsCommands.Count, CommandPalette.SsmsCommands.Select(c => c.CommandName).Distinct().Count());

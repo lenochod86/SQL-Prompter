@@ -52,6 +52,11 @@ namespace SqlPrompter.Ssms
         /// </summary>
         public static void RefreshSsmsIntelliSense()
         {
+            if (!SettingsService.Current.Behavior.RefreshSsmsIntelliSense)
+            {
+                return;
+            }
+
 #pragma warning disable VSSDK007 // fire and forget on purpose
             ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
             {

@@ -256,6 +256,10 @@ namespace SqlPrompter.Core.Settings
         [DataMember(Name = "showDbDescriptions")]
         public bool ShowDbDescriptions { get; set; }
 
+        /// <summary>Refreshing the metadata (Refresh Metadata, a CREATE or ALTER that ran) also runs Edit.RefreshLocalCache, so the red squiggles of SSMS forget the old objects (#596).</summary>
+        [DataMember(Name = "refreshSsmsIntelliSense")]
+        public bool RefreshSsmsIntelliSense { get; set; }
+
         /// <summary>A tooltip over a name says what it is (alias, table, column, variable, function, procedure).</summary>
         [DataMember(Name = "showHover")]
         public bool ShowHover { get; set; }
@@ -406,6 +410,7 @@ namespace SqlPrompter.Core.Settings
             QuickActionsOnCtrl = true;
             ShowStarHint = true;
             ShowDbDescriptions = true;
+            RefreshSsmsIntelliSense = true;
             ShowHover = true;
             KeepHistory = true;
             HistoryAsTab = true;
