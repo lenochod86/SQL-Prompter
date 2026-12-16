@@ -280,7 +280,7 @@ namespace SqlPrompter.Ssms
         }
 
         /// <summary>A grid of text columns for a list of rows; rows with an empty cell are dropped.</summary>
-        public void Table(string heading, string help, string[] columns, Func<IEnumerable<string[]>> get, Action<List<string[]>> set)
+        public void Table(string heading, string help, string[] columns, Func<IEnumerable<string[]>> get, Action<List<string[]>> set, bool emptyCellsAllowed = false)
         {
             Heading(heading);
             if (!string.IsNullOrEmpty(help))
@@ -323,7 +323,7 @@ namespace SqlPrompter.Ssms
                     }
 
                     var cells = columns.Select((c, i) => (Convert.ToString(row.Cells[i].Value) ?? string.Empty).Trim()).ToArray();
-                    if (cells.All(c => c.Length > 0))
+                    if (emptyCellsAllowed ? cells.Any(c => c.Length > 0) : cells.All(c => c.Length > 0))
                     {
                         rows.Add(cells);
                     }

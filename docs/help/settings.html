@@ -51,6 +51,21 @@
   <tr><td>Insert the selected suggestion on: Space, Dot, Comma, Parentheses, Semicolon, Closing bracket</td><td>Space only</td><td>These keys insert the selected item and are then typed as usual. <kbd>Enter</kbd> and <kbd>Tab</kbd> always insert.</td></tr>
 </table>
 
+<h2 id="connections">Connections</h2>
+<p>Which servers, databases and schemas load suggestions. On a large server, loading only the databases you work with saves time and memory.</p>
+<figure>
+  <img src="images/settings-connections.png" alt="The settings page Connections with two rules" width="760">
+  <figcaption>All except these: the schema <code>Archive</code> of one database and every database whose name starts with <code>SqlPrompterTest_Sh</code> are left out; linked servers are not loaded.</figcaption>
+</figure>
+<table>
+  <tr><th style="width:310px">Option</th><th style="width:80px">Default</th><th>Effect</th></tr>
+  <tr><td>Load suggestions for</td><td>All servers, databases and schemas</td><td><b>Only these</b> loads only the databases and schemas the rules name; <b>All except these</b> loads everything but them.</td></tr>
+  <tr><td>Servers, databases and schemas</td><td>none</td><td>One rule per row. <code>*</code> matches any text and <code>?</code> one character, case is ignored and an empty cell matches everything. A row without a schema stands for the whole database; with a schema, only that schema is loaded (Only these) or left out (All except these). The server is the name the query window is connected to.</td></tr>
+  <tr><td>Load linked servers</td><td>on</td><td>Off: linked servers, their databases, tables and columns are not offered in four-part names and nothing is read from them.</td></tr>
+  <tr><td>Clear cached metadata</td><td></td><td>Frees the memory of every loaded database and linked server; each loads again when it is used (also <b>SQL Prompter &gt; Clear Cached Metadata</b>). A change of the options above does this by itself.</td></tr>
+</table>
+<p>A database that is left out loads nothing: in its query windows the list offers keywords and the names the script declares itself, and its objects are not offered in three-part names from other databases. Its name is still offered where the server lists the databases. The objects of a left-out schema are missing from the list, the tooltips, the JOIN conditions and Quick Open Object.</p>
+
 <h2 id="aliases">Aliases and qualification</h2>
 <table>
   <tr><th style="width:310px">Option</th><th style="width:80px">Default</th><th>Effect</th></tr>

@@ -69,7 +69,7 @@ namespace SqlPrompter.Ssms
 #pragma warning restore VSSDK007
         }
 
-        private static void SetStatus(string text)
+        internal static void SetStatus(string text)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (Package.GetGlobalService(typeof(SVsStatusbar)) is IVsStatusbar statusBar)

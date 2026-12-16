@@ -335,6 +335,14 @@ namespace SqlPrompter.Metadata
         /// <summary>As SnapshotReplaced, but only after a reload caused by a change (#423).</summary>
         public event EventHandler ObjectsChanged;
 
+        /// <summary>Drops every cache (#590): the memory of all loaded databases and linked servers is freed; they load again when used.</summary>
+        public void Clear()
+        {
+            InvalidateAll();
+            caches.Clear();
+            linkedServers.Clear();
+        }
+
         public void InvalidateAll()
         {
             foreach (var linked in linkedServers.Values)

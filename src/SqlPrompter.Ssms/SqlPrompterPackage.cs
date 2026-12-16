@@ -13,7 +13,7 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 64)]
+    [ProvideMenuResource("Menus.ctmenu", 65)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
@@ -84,6 +84,7 @@ namespace SqlPrompter.Ssms
         public const int ShowCodeIssuesId = 0x0144;
         public const int CategoryPreviousId = 0x0145;
         public const int CategoryNextId = 0x0146;
+        public const int ClearCachedMetadataId = 0x0147;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
@@ -128,6 +129,7 @@ namespace SqlPrompter.Ssms
             if (await GetServiceAsync(typeof(IMenuCommandService)) is OleMenuCommandService commands)
             {
                 MenuState.Add(commands, CommandSet, RefreshMetadataId, SqlPrompter.Core.Editing.MenuCommandKind.RefreshMetadata, () => RefreshMetadata());
+                commands.AddCommand(new MenuCommand((s, e) => ClearCachedMetadata(), new CommandID(CommandSet, ClearCachedMetadataId)));
                 commands.AddCommand(new MenuCommand((s, e) => OpenLog(), new CommandID(CommandSet, OpenLogId)));
                 commands.AddCommand(new MenuCommand((s, e) => UpdateService.CheckNow(), new CommandID(CommandSet, CheckForUpdatesId)));
                 commands.AddCommand(new MenuCommand((s, e) => HelpLauncher.Open(), new CommandID(CommandSet, HelpId)));
@@ -212,6 +214,14 @@ namespace SqlPrompter.Ssms
             {
                 Log.Error("Starting the schema change watcher failed", ex);
             }
+        }
+
+        /// <summary>Frees the memory of every loaded database and linked server (#590); they load again when used. Also a button on the settings page Connections.</summary>
+        internal static void ClearCachedMetadata()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            MetadataService.Current?.ClearAll();
+            RefreshNow.SetStatus("SQL Prompter: cached metadata cleared; each database loads again when it is used.");
         }
 
         private static void RefreshMetadata()

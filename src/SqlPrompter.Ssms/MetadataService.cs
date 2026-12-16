@@ -20,6 +20,8 @@ namespace SqlPrompter.Ssms
             Caches.LinkedServerLoaded += (s, e) => LinkedServerLoaded?.Invoke(this, e);
             Caches.LoadFailed += (s, e) => LinkedServerLoaded?.Invoke(this, e);
             Caches.ObjectsChanged += (s, e) => RefreshNow.RefreshSsmsIntelliSense();
+            filterFingerprint = SettingsService.Current.Metadata.Fingerprint();
+            SettingsService.Changed += (s, e) => OnSettingsChanged();
             Caches.SnapshotReplaced += (s, e) =>
             {
                 DefinitionPreview.Invalidate();
@@ -27,6 +29,35 @@ namespace SqlPrompter.Ssms
                 // A list that waits for the objects of another database (#443) is made again.
                 LinkedServerLoaded?.Invoke(this, e);
             };
+        }
+
+        private string filterFingerprint;
+
+        /// <summary>What may be loaded (#590), from the settings page Connections.</summary>
+        internal static MetadataFilter Filter => new MetadataFilter(SettingsService.Current.Metadata);
+
+        /// <summary>A change of what may be loaded drops every cache: excluded databases are freed, newly included ones load when used.</summary>
+        private void OnSettingsChanged()
+        {
+            var fingerprint = SettingsService.Current.Metadata.Fingerprint();
+            if (fingerprint == filterFingerprint)
+            {
+                return;
+            }
+
+            filterFingerprint = fingerprint;
+            Caches.Clear();
+            Volatile.Write(ref lastMetadata, null);
+            Log.Write("The metadata filter changed; every cache was dropped.");
+        }
+
+        /// <summary>Frees the memory of every loaded database and linked server (the command Clear Cached Metadata); they load again when used.</summary>
+        public void ClearAll()
+        {
+            Caches.Clear();
+            Volatile.Write(ref lastMetadata, null);
+            DefinitionPreview.Invalidate();
+            Log.Write("Cached metadata cleared.");
         }
 
         /// <summary>Raised on a background thread when a lazy load of a linked server has finished (#357); an open list asks again.</summary>
@@ -64,6 +95,13 @@ namespace SqlPrompter.Ssms
             if (!string.IsNullOrEmpty(database) && !string.Equals(database, settings.Database, System.StringComparison.OrdinalIgnoreCase))
             {
                 settings = settings.WithDatabase(database);
+            }
+
+            // A database left out on the settings page Connections (#590) loads nothing: completion offers keywords and the objects of the script.
+            if (!Filter.LoadsDatabase(settings.Server, settings.Database))
+            {
+                Volatile.Write(ref lastMetadata, null);
+                return null;
             }
 
             var cache = Caches.Get(settings);
@@ -121,6 +159,12 @@ namespace SqlPrompter.Ssms
             var settings = SsmsConnection.GetActive();
             if (settings == null || !settings.CanConnect)
             {
+                return null;
+            }
+
+            if (!Filter.LoadsLinkedServers)
+            {
+                status = LinkedLoadStatus.Done;
                 return null;
             }
 
@@ -187,8 +231,9 @@ namespace SqlPrompter.Ssms
             return settings == null || !settings.CanConnect ? null : new OtherDatabases(Caches, settings, CreateLoader);
         }
 
+        /// <summary>A loader for the connection that leaves out what the settings page Connections excludes (schemas, linked servers, #590).</summary>
         private IMetadataLoader CreateLoader(ConnectionSettings settings) =>
-            new SqlMetadataLoader(() => SqlClientConnections.Create(settings.BuildConnectionString(ApplicationName)));
+            Filter.Wrap(new SqlMetadataLoader(() => SqlClientConnections.Create(settings.BuildConnectionString(ApplicationName))), settings.Server, settings.Database);
     }
 
     /// <summary>
@@ -242,6 +287,12 @@ namespace SqlPrompter.Ssms
         private DatabaseMetadataCache Cache(string database, out IMetadataLoader loader)
         {
             var other = settings.WithDatabase(database);
+            if (!MetadataService.Filter.LoadsDatabase(other.Server, other.Database))
+            {
+                loader = null;
+                return null;
+            }
+
             var cache = caches.Get(other);
             loader = createLoader(other);
             if (cache.Current == null)
@@ -253,9 +304,9 @@ namespace SqlPrompter.Ssms
         }
 
         /// <summary>The loaded objects of the database, or null while they load (the loading starts) or after a failure.</summary>
-        public DatabaseSnapshot Snapshot(string database) => string.IsNullOrEmpty(database) ? null : Cache(database, out _).Current;
+        public DatabaseSnapshot Snapshot(string database) => string.IsNullOrEmpty(database) ? null : Cache(database, out _)?.Current;
 
-        public SqlPrompter.Metadata.LinkedLoadStatus Status(string database) => string.IsNullOrEmpty(database) ? SqlPrompter.Metadata.LinkedLoadStatus.Done : Cache(database, out _).Status;
+        public SqlPrompter.Metadata.LinkedLoadStatus Status(string database) => string.IsNullOrEmpty(database) ? SqlPrompter.Metadata.LinkedLoadStatus.Done : Cache(database, out _)?.Status ?? SqlPrompter.Metadata.LinkedLoadStatus.Done;
 
         /// <summary>The columns of a table of another database (database.schema.table), or null while they load.</summary>
         public System.Collections.Generic.IReadOnlyList<SqlPrompter.Core.Model.DbColumn> Columns(SqlPrompter.Core.Analysis.TableSource source) => Columns(source, 0);
@@ -263,7 +314,7 @@ namespace SqlPrompter.Ssms
         private System.Collections.Generic.IReadOnlyList<SqlPrompter.Core.Model.DbColumn> Columns(SqlPrompter.Core.Analysis.TableSource source, int hops)
         {
             var cache = Cache(source.Database, out var loader);
-            var snapshot = cache.Current;
+            var snapshot = cache?.Current;
             if (snapshot == null)
             {
                 return null;
@@ -297,10 +348,10 @@ namespace SqlPrompter.Ssms
         private SqlPrompter.Metadata.LinkedLoadStatus ColumnStatus(SqlPrompter.Core.Analysis.TableSource source, int hops)
         {
             var cache = Cache(source.Database, out _);
-            var snapshot = cache.Current;
+            var snapshot = cache?.Current;
             if (snapshot == null)
             {
-                return cache.Status;
+                return cache?.Status ?? SqlPrompter.Metadata.LinkedLoadStatus.Done;
             }
 
             var next = SqlPrompter.Core.Completion.Readiness.RemoteSynonymTarget(source, snapshot);

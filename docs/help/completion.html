@@ -125,6 +125,8 @@
   <li>Metadata, including columns, starts loading when a query window is activated and is kept per database; <code>USE Sales</code> on a line of its own makes completion follow that database from there on, also across <code>GO</code>.</li>
   <li>After a script that creates, alters or drops objects (or uses <code>sp_rename</code>, <code>SELECT ... INTO</code>) runs, the metadata of the database is refreshed within a few seconds. Other changes are noticed at most 30 seconds later.</li>
   <li><b>SQL Prompter &gt; Refresh Metadata</b> reloads at once.</li>
+  <li><b>SQL Prompter &gt; Clear Cached Metadata</b> frees the memory of every loaded database and linked server; each loads again when it is used.</li>
+  <li>Which servers, databases and schemas load at all, and whether linked servers do, is set on the settings page <a href="settings.html#connections">Connections</a>.</li>
 </ul>
 
 <h2>Keyword case</h2>

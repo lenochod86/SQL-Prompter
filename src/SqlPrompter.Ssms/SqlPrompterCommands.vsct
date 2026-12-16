@@ -124,6 +124,12 @@
           <ButtonText>Refresh Metadata</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidClearCachedMetadata" priority="0x0101" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="MetadataGroup" />
+        <Strings>
+          <ButtonText>Clear Cached Metadata</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidSettings" priority="0x00F0" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="DiagnosticsGroup" />
         <Strings>
@@ -564,6 +570,7 @@
       <IDSymbol name="cmdidShowCodeIssues" value="0x0144" />
       <IDSymbol name="cmdidCategoryPrevious" value="0x0145" />
       <IDSymbol name="cmdidCategoryNext" value="0x0146" />
+      <IDSymbol name="cmdidClearCachedMetadata" value="0x0147" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />
