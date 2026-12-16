@@ -270,7 +270,9 @@ namespace SqlPrompter.Ssms
             stack.Children.Add(prefix);
             stack.Children.Add(SnippetUi.Label("Description"));
             stack.Children.Add(description);
-            stack.Children.Add(SnippetUi.Label("Body  ($CURSOR$, $SELECTEDTEXT$, $USER$, $DBNAME$, $DATE(format)$, $field$)"));
+            var bodyLabel = SnippetUi.Label("Body  ($CURSOR$, $SELECTEDTEXT$, $SELECTIONSTART$ $SELECTIONEND$, $USER$, $DBNAME$, $SERVER$, $MACHINE$, $DATE(format)$, $TIME(format)$, $GUID$, $PASTE$, $field$, <name, type, default>)");
+            bodyLabel.TextWrapping = TextWrapping.Wrap;
+            stack.Children.Add(bodyLabel);
             editor.Children.Add(stack);
             Grid.SetRow(body, 1);
             Grid.SetRowSpan(body, 4);

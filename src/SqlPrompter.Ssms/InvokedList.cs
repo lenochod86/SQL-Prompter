@@ -71,6 +71,9 @@ namespace SqlPrompter.Ssms
 
         // The column picker.
         private bool pickerMode;
+
+        /// <summary>The category the list is narrowed to (#588); back to All when the list closes.</summary>
+        private SuggestionCategory category;
         private readonly HashSet<CompletionItem> checkedItems = new HashSet<CompletionItem>();
         private readonly Dictionary<CompletionItem, PickerColumn> columnOf = new Dictionary<CompletionItem, PickerColumn>();
         private List<CompletionItem> pickerItems = new List<CompletionItem>();
@@ -435,7 +438,8 @@ namespace SqlPrompter.Ssms
             }
 
             var loose = SettingsService.Current.Behavior.LooseMatching;
-            var matches = ListOrdering.Filter(suggestions.Items, typed, i => i.FilterText, loose, SqlCompletionSource.StaysFirst);
+            var inCategory = SuggestionCategories.Filter(suggestions.Items, ActiveCategory(), SqlCompletionSource.CategoryOf);
+            var matches = ListOrdering.Filter(inCategory, typed, i => i.FilterText, loose, SqlCompletionSource.StaysFirst);
             shown = matches.Select(i => new CompletionItemWithHighlight(i, Highlight(i, typed))).ToList();
             selected = Math.Min(selected, Math.Max(0, shown.Count - 1));
             if (keepSelected != null)
@@ -512,7 +516,27 @@ namespace SqlPrompter.Ssms
             ThreadHelper.ThrowIfNotOnUIThread();
             presenter.CheckedItems = pickerMode ? checkedItems : null;
             presenter.SetFooter(CreateFooter());
+            presenter.SetCategories(pickerMode ? new SuggestionCategory[0] : OfferedCategories(), ActiveCategory(), ChooseCategory);
             presenter.Present(shown, shown, selected, IsSoft, false, null, false, suggestions.Span);
+        }
+
+        private IReadOnlyList<SuggestionCategory> OfferedCategories() => SuggestionCategories.Offered(suggestions.Items, SqlCompletionSource.CategoryOf);
+
+        private SuggestionCategory ActiveCategory() => SuggestionCategories.Effective(OfferedCategories(), category);
+
+        /// <summary>A category button or Ctrl+Up / Ctrl+Down: the list shows the items of the category, the first one selected.</summary>
+        private void ChooseCategory(SuggestionCategory chosen)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (suggestions == null || pickerMode)
+            {
+                return;
+            }
+
+            category = chosen;
+            selected = 0;
+            Filter();
+            Show();
         }
 
         private ListFooter CreateFooter()
@@ -626,10 +650,12 @@ namespace SqlPrompter.Ssms
             suggestions = null;
             chosen = false;
             typingMode = false;
+            category = SuggestionCategory.All;
             pickerMode = false;
             presenter.CheckedItems = null;
             ThreadHelper.ThrowIfNotOnUIThread();
             presenter.SetFooter(null);
+            presenter.SetCategories(new SuggestionCategory[0], SuggestionCategory.All, null);
             presenter.Close();
         }
 

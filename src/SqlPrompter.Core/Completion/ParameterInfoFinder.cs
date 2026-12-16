@@ -4,18 +4,27 @@ using System.Linq;
 using SqlPrompter.Core.Analysis;
 using SqlPrompter.Core.Lexing;
 using SqlPrompter.Core.Model;
+using SqlPrompter.Core.Sql;
 
 namespace SqlPrompter.Core.Completion
 {
     /// <summary>The signature of the function or procedure being called at the caret and the parameter being typed.</summary>
     public sealed class ParameterInfo
     {
-        public ParameterInfo(string name, IReadOnlyList<string> parameters, int current)
+        public ParameterInfo(string name, IReadOnlyList<string> parameters, int current, string returns = null, string description = null)
         {
             Name = name;
             Parameters = parameters;
             Current = current;
+            Returns = returns;
+            Description = description;
         }
+
+        /// <summary>What a built-in function returns (#585); null for the modules of the database.</summary>
+        public string Returns { get; }
+
+        /// <summary>One line about a built-in function (#585), with the version that brought it; null for the modules of the database.</summary>
+        public string Description { get; }
 
         /// <summary>The name as written, e.g. <c>dbo.fnTax</c>.</summary>
         public string Name { get; }
@@ -29,7 +38,7 @@ namespace SqlPrompter.Core.Completion
 
     /// <summary>
     /// Finds the call the caret is in: a function of the database between parentheses (<c>dbo.fn(a, |</c>) or a stored procedure after EXEC
-    /// (<c>EXEC dbo.P @a = 1, |</c>). Built-in functions are not known.
+    /// (<c>EXEC dbo.P @a = 1, |</c>), or a built-in function of <see cref="BuiltInFunctionCatalog"/> (#585).
     /// </summary>
     public static class ParameterInfoFinder
     {
@@ -90,10 +99,12 @@ namespace SqlPrompter.Core.Completion
                         }
                     }
 
-                    // A window function that takes arguments (#215): its signature, from the table of the built-in ones.
-                    if (name != null && name.Count == 1 && WindowFunctionSignatures.TryGetValue(name[0], out var signature))
+                    // A built-in function that takes arguments (#215, #585): its signature, from the catalog.
+                    var builtIn = name != null && name.Count == 1 && !IsDataTypeLength(tokens, j) ? BuiltInFunctionCatalog.Find(name[0]) : null;
+                    if (builtIn != null && builtIn.Parameters.Count > 0)
                     {
-                        return new ParameterInfo(name[0].ToUpperInvariant(), signature, commas < signature.Length ? commas : -1);
+                        var description = builtIn.VersionText == null ? builtIn.Description : builtIn.Description + " " + builtIn.VersionText + ".";
+                        return new ParameterInfo(builtIn.Name, builtIn.Parameters, builtIn.ParameterAt(commas), builtIn.Returns, description);
                     }
 
                     // A built-in function, IN (…), a subquery: look at the call around it.
@@ -104,19 +115,6 @@ namespace SqlPrompter.Core.Completion
             return null;
         }
 
-        private static readonly Dictionary<string, string[]> WindowFunctionSignatures = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["NTILE"] = new[] { "integer_expression" },
-            ["LAG"] = new[] { "scalar_expression", "offset int = 1", "default = NULL" },
-            ["LEAD"] = new[] { "scalar_expression", "offset int = 1", "default = NULL" },
-            ["FIRST_VALUE"] = new[] { "scalar_expression" },
-            ["LAST_VALUE"] = new[] { "scalar_expression" },
-            ["SUM"] = new[] { "[ALL | DISTINCT] expression" },
-            ["AVG"] = new[] { "[ALL | DISTINCT] expression" },
-            ["MIN"] = new[] { "[ALL | DISTINCT] expression" },
-            ["MAX"] = new[] { "[ALL | DISTINCT] expression" },
-            ["COUNT"] = new[] { "[ALL | DISTINCT] expression | *" },
-        };
 
         private static ParameterInfo FindProcedureCall(List<Token> tokens, int before, int caret, IDatabaseMetadata metadata)
         {
@@ -228,6 +226,18 @@ namespace SqlPrompter.Core.Completion
             }
 
             return procedure;
+        }
+
+        /// <summary>CHAR( and NCHAR( after a variable, a column name or AS: the length of a data type (DECLARE @c CHAR(1)), not the function.</summary>
+        private static bool IsDataTypeLength(List<Token> tokens, int open)
+        {
+            if (open < 2 || !(tokens[open - 1].IsWord("CHAR") || tokens[open - 1].IsWord("NCHAR")))
+            {
+                return false;
+            }
+
+            var previous = tokens[open - 2];
+            return previous.Kind == TokenKind.Variable || previous.IsWord("AS") || (previous.IsNamePart && !(previous.Kind == TokenKind.Word && Keywords.IsReserved(previous.Text)));
         }
 
         /// <summary>The name parts before the opening parenthesis (<c>dbo.fn(</c> → dbo, fn), or null when no name stands there.</summary>

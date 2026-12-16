@@ -62,6 +62,9 @@ namespace SqlPrompter.Core.Analysis
             return new StatementRange(start, text.Length - start);
         }
 
+        /// <summary>The text of the batch at the caret to run (#584): <see cref="Find"/> without the white space around it; null for an empty batch.</summary>
+        public static StatementRange FindToRun(string text, int caret) => Trim(text, Find(text, caret));
+
         /// <summary>The range without the white space at its ends; null when nothing but white space is left.</summary>
         public static StatementRange Trim(string text, StatementRange range)
         {

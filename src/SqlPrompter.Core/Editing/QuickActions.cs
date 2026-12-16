@@ -46,6 +46,8 @@ namespace SqlPrompter.Core.Editing
         public const string InsertToUpdate = "insertToUpdate";
         public const string AddBrackets = "addBrackets";
         public const string ApplyCasing = "applyCasing";
+        public const string RunBatch = "runBatch";
+        public const string ShowCodeIssues = "showCodeIssues";
 
         /// <summary>The actions for the selection, or for the whole script when nothing is selected.</summary>
         public static IReadOnlyList<QuickAction> Actions(bool hasSelection)
@@ -65,8 +67,10 @@ namespace SqlPrompter.Core.Editing
                 new QuickAction(InsertSemicolons, "Insert Semicolons", "Ends the statements of " + scope + " with a semicolon."),
                 new QuickAction(RemoveUnusedVariables, "Remove Unused Variables", "Removes DECLAREs that nothing uses in " + scope + "."),
                 new QuickAction(FixCodeIssues, "Fix Code Analysis Issues", "Repairs = NULL, @@IDENTITY and types without a length in " + scope + "."),
+                new QuickAction(ShowCodeIssues, "Show Code Analysis Issues", "Lists the code analysis issues of the script in a tool window; Enter goes to one."),
                 new QuickAction(PreviewAsSelect, "Preview UPDATE/DELETE As SELECT", "Opens a SELECT of the rows that the statement of " + scope + " would change in a new window."),
                 new QuickAction(DryRun, "Run And Roll Back (Dry Run)", "Opens the statement of " + scope + " inside BEGIN TRANSACTION ... ROLLBACK with its row count in a new window."),
+                new QuickAction(RunBatch, "Run Batch At Caret", "Runs the batch (between GO lines) at the caret in the script (Alt+Shift+F5)."),
                 new QuickAction(ScriptOutline, "Script Outline", "Lists the batches, statements, blocks, CTEs, temporary tables and variables of the script and jumps to one."),
                 new QuickAction(AddNPrefix, "Add N Prefix To Strings", "Turns 'text' into N'text' in " + scope + "."),
                 new QuickAction(AddAs, "Add AS To Aliases", "Writes AS before every alias in " + scope + "."),

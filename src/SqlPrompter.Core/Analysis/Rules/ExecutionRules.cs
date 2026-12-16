@@ -163,14 +163,46 @@ namespace SqlPrompter.Core.Analysis
                 j++;
             }
 
+            // OPEN / CLOSE SYMMETRIC KEY, MASTER KEY and CLOSE ALL SYMMETRIC KEYS are not cursors.
+            if (c.Is(j, "SYMMETRIC") || c.Is(j, "MASTER") || (c.Is(j, "ALL") && c.Is(j + 1, "SYMMETRIC")))
+            {
+                return -1;
+            }
+
             return j < c.T.Count && (c.T[j].IsNamePart || c.T[j].Kind == TokenKind.Variable) ? j : -1;
+        }
+
+        /// <summary>DECLARE c INSENSITIVE / SCROLL CURSOR or ... FOR READ ONLY: the SQL-92 form of a cursor declaration (ST004).</summary>
+        private static bool IsSql92Cursor(RuleContext c, CursorInfo cursor)
+        {
+            if (cursor.IsVariable)
+            {
+                return false;
+            }
+
+            if (cursor.CursorWord > cursor.NameIndex + 1)
+            {
+                return true;
+            }
+
+            var end = c.StatementAt(cursor.CursorWord)[1];
+            for (var i = cursor.CursorWord; i + 2 < end; i++)
+            {
+                if (c.Is(i, "FOR") && c.Is(i + 1, "READ") && c.Is(i + 2, "ONLY"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void Execution(RuleContext c)
         {
             var t = c.T;
             var cursorRules = c.On(CodeIssueKind.EI011) || c.On(CodeIssueKind.EI012) || c.On(CodeIssueKind.EI013) || c.On(CodeIssueKind.EI015) || c.On(CodeIssueKind.EI021) || c.On(CodeIssueKind.EI023) ||
-                c.On(CodeIssueKind.PE015) || c.On(CodeIssueKind.PE016) || c.On(CodeIssueKind.PE018) || c.On(CodeIssueKind.ST007) || c.On(CodeIssueKind.BP015);
+                c.On(CodeIssueKind.PE015) || c.On(CodeIssueKind.PE016) || c.On(CodeIssueKind.PE018) || c.On(CodeIssueKind.ST007) || c.On(CodeIssueKind.BP015) ||
+                c.On(CodeIssueKind.EI010) || c.On(CodeIssueKind.EI014) || c.On(CodeIssueKind.EI022) || c.On(CodeIssueKind.ST004);
             if (cursorRules)
             {
                 CursorRules(c);
@@ -255,6 +287,16 @@ namespace SqlPrompter.Core.Analysis
                     continue;
                 }
 
+                if (c.On(CodeIssueKind.EI014) && cursor.SelectFrom >= 0 && ListItems(c, cursor.SelectFrom, cursor.SelectTo) < 0)
+                {
+                    c.Add(CodeIssueKind.EI014, t[cursor.NameIndex], "The cursor " + cursor.Name + " selects *: a column added to the table changes what FETCH ... INTO receives; list the columns.");
+                }
+
+                if (c.On(CodeIssueKind.ST004) && IsSql92Cursor(c, cursor))
+                {
+                    c.Add(CodeIssueKind.ST004, t[cursor.CursorWord], "The cursor " + cursor.Name + " is declared in the SQL-92 form; the Transact-SQL form (CURSOR LOCAL FAST_FORWARD ...) says the scope and type.");
+                }
+
                 if (c.On(CodeIssueKind.PE018) && !cursor.Options.Overlaps(new[] { "READ_ONLY", "STATIC", "FAST_FORWARD", "INSENSITIVE", "UPDATE", "KEYSET", "DYNAMIC" }) && !currentOf.Contains(cursor.Name))
                 {
                     c.Add(CodeIssueKind.PE018, t[cursor.CursorWord], "The cursor " + cursor.Name + " is not declared read-only; add FOR READ_ONLY (or STATIC / FAST_FORWARD) if it is not updated.");
@@ -289,12 +331,12 @@ namespace SqlPrompter.Core.Analysis
                 var name = t[nameIndex];
                 var cursor = Find(name.Text, i);
                 var key = c.BatchStart(i) + "|" + name.Text;
-                var kind = upper == "FETCH" ? CodeIssueKind.EI011 : upper == "CLOSE" ? CodeIssueKind.EI012 : upper == "DEALLOCATE" ? CodeIssueKind.EI013 : (CodeIssueKind?)null;
+                var kind = upper == "FETCH" ? CodeIssueKind.EI011 : upper == "CLOSE" ? CodeIssueKind.EI012 : upper == "DEALLOCATE" ? CodeIssueKind.EI013 : CodeIssueKind.EI010;
                 if (cursor == null)
                 {
-                    if (kind != null && c.On(kind.Value))
+                    if (c.On(kind))
                     {
-                        c.Add(kind.Value, name, upper + " of the cursor " + name.Text + ", which is not declared in this batch.");
+                        c.Add(kind, name, upper + " of the cursor " + name.Text + ", which is not declared in this batch.");
                     }
 
                     continue;
@@ -317,6 +359,11 @@ namespace SqlPrompter.Core.Analysis
                 }
                 else if (upper == "FETCH")
                 {
+                    if (c.On(CodeIssueKind.EI022) && !opened.Contains(key) && !cursor.IsVariable)
+                    {
+                        c.Add(CodeIssueKind.EI022, name, "FETCH from the cursor " + name.Text + " that was not opened before.");
+                    }
+
                     Fetch(c, i, nameIndex, cursor);
                 }
             }

@@ -52,6 +52,11 @@ namespace SqlPrompter.Ssms
         /// </summary>
         public static void RefreshSsmsIntelliSense()
         {
+            if (!SettingsService.Current.Behavior.RefreshSsmsIntelliSense)
+            {
+                return;
+            }
+
 #pragma warning disable VSSDK007 // fire and forget on purpose
             ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
             {
@@ -69,7 +74,7 @@ namespace SqlPrompter.Ssms
 #pragma warning restore VSSDK007
         }
 
-        private static void SetStatus(string text)
+        internal static void SetStatus(string text)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             if (Package.GetGlobalService(typeof(SVsStatusbar)) is IVsStatusbar statusBar)

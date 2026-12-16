@@ -32,6 +32,7 @@
 <table>
   <tr><th style="width:300px">Command</th><th style="width:210px">Default key</th><th>See</th></tr>
   <tr><td>Refresh Metadata</td><td></td><td><a href="completion.html#metadata">Completion</a></td></tr>
+  <tr><td>Clear Cached Metadata</td><td></td><td><a href="settings.html#connections">Settings</a></td></tr>
   <tr><td>Surround Selection With Snippet...</td><td></td><td rowspan="3"><a href="snippets.html">Snippets</a></td></tr>
   <tr><td>New Snippet From Selection...</td><td></td></tr>
   <tr><td>Manage Snippets...</td><td></td></tr>
@@ -40,6 +41,7 @@
   <tr><td>Show In Object Explorer</td><td><kbd>Ctrl</kbd>+<kbd>F12</kbd></td></tr>
   <tr><td>Run Statement At Caret</td><td><kbd>Shift</kbd>+<kbd>F5</kbd></td><td rowspan="2"><a href="tools.html#run-statement">Editor and grid tools</a></td></tr>
   <tr><td>Run Statements Up To Caret</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F5</kbd></td></tr>
+<tr><td>Run Batch At Caret</td><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F5</kbd></td></tr>
   <tr><td>Parameter Info</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd></td><td><a href="completion.html#parameter-info">Completion</a></td></tr>
   <tr><td>Query History...</td><td></td><td><a href="history.html">History and tabs</a></td></tr>
   <tr><td>Script As Temp Table</td><td></td><td rowspan="3"><a href="tools.html">Editor and grid tools</a></td></tr>
@@ -49,7 +51,9 @@
   <tr><td>Find In Database Code</td><td></td></tr>
   <tr><td>Show Dependencies</td><td></td></tr>
   <tr><td>Find Invalid Objects</td><td></td></tr>
+  <tr><td>Show Code Analysis Issues</td><td></td><td><a href="analysis.html#issues-window">Code analysis</a></td></tr>
   <tr><td>Reopen Closed Query Tab</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td rowspan="3"><a href="history.html">History and tabs</a></td></tr>
+  <tr><td>Go To Tab...</td><td>no key by default (bind one in Tools &gt; Options &gt; Keyboard, command <code>SQLPrompter.GoToTab</code>); also in the quick actions. Lists the open query tabs with server, database and first line; type a part of any of them and press Enter to switch.</td></tr>
   <tr><td>Rename Query Tab...</td><td>double click on the tab, or <em>Rename Tab</em> in the menu of the tab (for a new query window; a saved file is renamed by SSMS)</td></tr>
   <tr><td>Reconnect Tabs</td><td></td></tr>
   <tr><td>Formatting Styles &gt; Style, Edit Formatting Styles...</td><td></td><td rowspan="4"><a href="formatting.html">Formatting</a></td></tr>
@@ -87,6 +91,7 @@
   <tr><td><kbd>Space</kbd> and the other commit keys</td><td>Insert the selected item and type the key (<a href="settings.html#completion">settings</a>).</td></tr>
   <tr><td><kbd>Up</kbd> / <kbd>Down</kbd> / <kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Move the selection.</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Left</kbd> / <kbd>Ctrl</kbd>+<kbd>Right</kbd></td><td>Column picker / all suggestions.</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Down</kbd> / <kbd>Ctrl</kbd>+<kbd>Up</kbd></td><td>Next / previous <a href="completion.html#categories">category</a> of the list.</td></tr>
   <tr><td><kbd>Space</kbd> in the picker</td><td>Check or uncheck the selected column.</td></tr>
   <tr><td><kbd>Esc</kbd></td><td>Close the list.</td></tr>
 </table>

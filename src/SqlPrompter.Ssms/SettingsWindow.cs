@@ -135,6 +135,8 @@ namespace SqlPrompter.Ssms
                 () => work.Behavior.ShowHover, v => work.Behavior.ShowHover = v, () => work.Behavior.SuggestionsEnabled);
             completion.Check("Show descriptions from the database", "The description area also shows the MS_Description extended properties of the selected table, view, procedure or function and of its columns (read in the background, nothing is shown when there are none).",
                 () => work.Behavior.ShowDbDescriptions, v => work.Behavior.ShowDbDescriptions = v, () => work.Behavior.SuggestionsEnabled);
+            completion.Check("Also refresh the SSMS IntelliSense cache", "When SQL Prompter refreshes its metadata (Refresh Metadata, or a CREATE, ALTER or DROP that ran), it also runs Edit > IntelliSense > Refresh Local Cache, so the red squiggles of SSMS under new objects go away.",
+                () => work.Behavior.RefreshSsmsIntelliSense, v => work.Behavior.RefreshSsmsIntelliSense = v);
             completion.Check("Match initials and loose characters", "Besides a prefix or a part of the name the typed text may pick the capital letters or the words of a name (BKT finds BurzaKlientTyp, kt finds Burza_Klient_Typ) or its characters in order (bzkl). Exact and prefix matches stay first, loose matches last.",
                 () => work.Behavior.LooseMatching, v => work.Behavior.LooseMatching = v, () => work.Behavior.SuggestionsEnabled);
             completion.Check("Rank by usage", "Items you choose more often come first in their group. The counts are kept on this computer only (%APPDATA%\\SqlPrompter\\usage.json); reset them with SQL Prompter > Reset Usage Statistics.",
@@ -160,6 +162,18 @@ namespace SqlPrompter.Ssms
             completion.Check("Parentheses", null, () => work.Behavior.CommitOnParentheses, v => work.Behavior.CommitOnParentheses = v, on);
             completion.Check("Semicolon", null, () => work.Behavior.CommitOnSemicolon, v => work.Behavior.CommitOnSemicolon = v, on);
             completion.Check("Closing bracket ]", null, () => work.Behavior.CommitOnClosingBracket, v => work.Behavior.CommitOnClosingBracket = v, on);
+
+            var connections = Add("Connections", "Which servers, databases and schemas load suggestions. On a large server, loading only what you work with saves time and memory.");
+            connections.Choice("Load suggestions for", "A database that is left out loads nothing: the list offers keywords and the objects of the script there, and its objects are not offered in three-part names. Its name is still offered where the server lists it.",
+                new[] { O(MetadataLoadMode.All, "All servers, databases and schemas"), O(MetadataLoadMode.OnlyThese, "Only these"), O(MetadataLoadMode.AllExceptThese, "All except these") },
+                () => work.Metadata.Mode, v => work.Metadata.Mode = v);
+            connections.Table("Servers, databases and schemas", "One row per rule; * matches any text and ? one character, an empty cell matches everything. A row without a schema stands for the whole database; with a schema, only that schema is loaded (Only these) or left out (All except these). The server is the name the window is connected to.",
+                new[] { "Server", "Database", "Schema" },
+                () => work.Metadata.Rules.Select(r => new[] { r.Server, r.Database, r.Schema }),
+                rows => work.Metadata.Rules = rows.Select(r => new MetadataLoadRule { Server = r[0], Database = r[1], Schema = r[2] }).ToList(), true);
+            connections.Check("Load linked servers", "Offer linked servers, their databases, tables and columns in four-part names. Off: nothing is read from linked servers.",
+                () => work.Metadata.LoadLinkedServers, v => work.Metadata.LoadLinkedServers = v);
+            connections.Button("Clear cached metadata", () => { ThreadHelper.ThrowIfNotOnUIThread(); SqlPrompterPackage.ClearCachedMetadata(); }, "Frees the memory of every loaded database and linked server; each loads again when it is used. A change of the rules above does this by itself.");
 
             var aliases = Add("Aliases and qualification", "How tables and columns are inserted.");
             aliases.Heading("Aliases");
@@ -307,6 +321,8 @@ namespace SqlPrompter.Ssms
             editor.Heading("Other helpers");
             editor.Check("Quick actions on a tap of Ctrl", "Pressing and releasing the Ctrl key on its own opens a popup at the left of the editor with the actions of the SQL Prompter menu and the snippets that fit (type to filter, Enter runs, Esc closes). Ctrl together with another key or the mouse does not open it.",
                 () => work.Behavior.QuickActionsOnCtrl, v => work.Behavior.QuickActionsOnCtrl = v);
+            editor.Check("Move by parts of CamelCase names", "Ctrl+Left and Ctrl+Right stop at the parts of a CamelCase or snake_case name (Customer|Order|Id, order_|line_|id); with Shift they extend the selection by a part. At the start or the end of a name they move by words as before. Not in the suggestion list, where they switch the column picker.",
+                () => work.Behavior.CamelCaseWordMoves, v => work.Behavior.CamelCaseWordMoves = v);
             editor.Check("Highlight matching names", "Highlights the other places of the script where the name under the caret appears (compared by name, ignoring case and brackets).",
                 () => work.Behavior.HighlightMatches, v => work.Behavior.HighlightMatches = v);
             editor.Check("Highlight matching keywords of a block", "Highlights the keywords that belong together with the keyword at the caret: BEGIN and END, BEGIN TRY / END TRY with BEGIN CATCH / END CATCH, BEGIN TRAN with COMMIT or ROLLBACK, CASE with WHEN, THEN, ELSE and END, IF with ELSE, WHILE with its block. Nothing is highlighted across a GO line or in unbalanced code.",

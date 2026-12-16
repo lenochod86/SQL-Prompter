@@ -68,6 +68,13 @@
 </ul>
 <p>Exact and prefix matches stay first and loose matches come last, so loose matching never pushes a normal match down. <b>Rank by usage</b> puts items you choose more often first inside their group; the counts are per database and local (<code>%APPDATA%\SqlPrompter\usage.json</code>). <em>Reset usage statistics</em> in the settings forgets them.</p>
 
+<h2 id="categories">Categories</h2>
+<p>When the list holds more than one kind of item, a row of buttons under it narrows the list to one category: <b>All</b>, Tables (also CTEs, temporary tables and table variables), Views, Columns, Functions, Procedures, Snippets and Other (keywords, schemas, variables, data types, databases ...). Only the categories that have items in the list get a button; the active one is highlighted. Click a button, or press <kbd>Ctrl</kbd>+<kbd>Down</kbd> / <kbd>Ctrl</kbd>+<kbd>Up</kbd> for the next or the previous category (round). Typing still filters inside the category. The list starts with All every time it opens.</p>
+<figure>
+  <img src="images/suggestion-categories.png" alt="The category buttons under the suggestion list" width="700">
+  <figcaption>After <code>FROM dbo.</code> the list offers All, Tables and Views.</figcaption>
+</figure>
+
 <h2>Keys in the list</h2>
 <table>
   <tr><th style="width:230px">Key</th><th>Action</th></tr>
@@ -76,6 +83,7 @@
   <tr><td><kbd>Up</kbd>, <kbd>Down</kbd>, <kbd>PgUp</kbd>, <kbd>PgDn</kbd></td><td>Move the selection. <kbd>Up</kbd> on the first item goes to the last and <kbd>Down</kbd> on the last to the first; <kbd>PgUp</kbd> and <kbd>PgDn</kbd> stop at the ends.</td></tr>
   <tr><td><kbd>Esc</kbd></td><td>Close the list.</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Left</kbd> / <kbd>Right</kbd></td><td>Switch to the column picker and back (below). Elsewhere these keys keep their normal meaning.</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Down</kbd> / <kbd>Up</kbd></td><td>The next or the previous <a href="#categories">category</a>. Elsewhere these keys scroll the editor by a line, as before.</td></tr>
 </table>
 <div class="note"><b>Soft selection.</b> Where you probably type a name of your own (the alias after a table that has none yet, a new name) the first item is selected only softly: <kbd>Tab</kbd> inserts it, <kbd>Enter</kbd> keeps what you typed and starts a new line. Moving the selection with <kbd>Up</kbd> or <kbd>Down</kbd> makes it a normal one. A word at the start of a line is never taken for an alias (it starts a new statement or clause), so there <kbd>Enter</kbd> inserts the selected item.</div>
 <p>Drag the triangle in the bottom-right corner of the list to resize it; the size is kept. The numbers are also in the settings (<em>Rows</em>, <em>Width</em>).</p>
@@ -102,16 +110,23 @@
   <img src="images/parameter-info.png" alt="Parameter info over the caret line">
   <figcaption>Parameter info for <code>EXEC sales.GetOrdersOfCustomer</code>: the current parameter is in bold.</figcaption>
 </figure>
-<p>Typing <code>(</code> or <code>,</code> in a call of a function of the database, or a space after <code>EXEC procedure</code>, shows the signature above the caret line with the current parameter in bold. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> (<b>Parameter Info</b>) shows it on demand. It follows the caret and closes when the caret leaves the call or on <kbd>Esc</kbd>. Functions of the database and procedures are covered; built-in functions are not.</p>
+<p>Typing <code>(</code> or <code>,</code> in a call of a function of the database, or a space after <code>EXEC procedure</code>, shows the signature above the caret line with the current parameter in bold. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> (<b>Parameter Info</b>) shows it on demand. It follows the caret and closes when the caret leaves the call or on <kbd>Esc</kbd>.</p>
+<figure>
+  <img src="images/parameter-info-builtin.png" alt="Parameter info of DATEADD">
+  <figcaption>A built-in function: its signature, what it returns and one line about it.</figcaption>
+</figure>
+<p>Built-in functions (<code>DATEADD</code>, <code>CONVERT</code>, <code>STRING_AGG</code>, <code>JSON_VALUE</code>, about 150 in all) show their signature too, with what they return, one line about them and the first version of SQL Server that has them. SSMS's own signature of the function is closed while ours is open, so it is not shown twice. In the first argument of <code>DATEADD</code>, <code>DATEDIFF</code>, <code>DATEDIFF_BIG</code>, <code>DATEPART</code>, <code>DATENAME</code>, <code>DATETRUNC</code> and <code>DATE_BUCKET</code> the list offers the date parts (<code>year</code>, <code>month</code>, <code>day</code> …).</p>
 
 <h2>Tooltip over names</h2>
-<p>Resting the mouse on an alias, table, view, column, variable, function or procedure says what it is: the type, the columns, the parameters, and, when available, the description and a part of the script. It uses the loaded metadata (<em>Show a tooltip over names</em>).</p>
+<p>Resting the mouse on an alias, table, view, column, variable, function or procedure says what it is: the type, the columns, the parameters, and, when available, the description and a part of the script. It uses the loaded metadata (<em>Show a tooltip over names</em>). Over a built-in function followed by <code>(</code> it adds what the function returns, one line about it, the version that brought it and a link to its Microsoft documentation (opened in the browser only when you click it).</p>
 
 <h2 id="metadata">Metadata and when it refreshes</h2>
 <ul>
   <li>Metadata, including columns, starts loading when a query window is activated and is kept per database; <code>USE Sales</code> on a line of its own makes completion follow that database from there on, also across <code>GO</code>.</li>
   <li>After a script that creates, alters or drops objects (or uses <code>sp_rename</code>, <code>SELECT ... INTO</code>) runs, the metadata of the database is refreshed within a few seconds. Other changes are noticed at most 30 seconds later.</li>
   <li><b>SQL Prompter &gt; Refresh Metadata</b> reloads at once.</li>
+  <li><b>SQL Prompter &gt; Clear Cached Metadata</b> frees the memory of every loaded database and linked server; each loads again when it is used.</li>
+  <li>Which servers, databases and schemas load at all, and whether linked servers do, is set on the settings page <a href="settings.html#connections">Connections</a>.</li>
 </ul>
 
 <h2>Keyword case</h2>

@@ -13,10 +13,12 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 61)]
+    [ProvideMenuResource("Menus.ctmenu", 67)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
+    // The code analysis issues dock under the editor like the Output window (#586).
+    [ProvideToolWindow(typeof(CodeIssuesToolWindowPane), Style = VsDockStyle.Tabbed, Window = "34e76e81-ee4a-11d0-ae2e-00a0c90fffc3", Orientation = ToolWindowOrientation.Bottom)]
     public sealed class SqlPrompterPackage : AsyncPackage
     {
         public const string PackageGuidString = "a3a4db19-c58e-4eac-8a84-ba61357b9b01";
@@ -78,14 +80,43 @@ namespace SqlPrompter.Ssms
         public const int FindInvalidObjectsId = 0x0140;
         public const int AddBracketsId = 0x0141;
         public const int ApplyCasingId = 0x0142;
+        public const int RunBatchAtCaretId = 0x0143;
+        public const int ShowCodeIssuesId = 0x0144;
+        public const int CategoryPreviousId = 0x0145;
+        public const int CategoryNextId = 0x0146;
+        public const int ClearCachedMetadataId = 0x0147;
+        public const int GoToTabId = 0x0148;
+        public const int WordPartLeftExtendId = 0x0149;
+        public const int WordPartRightExtendId = 0x014A;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
         private ExecutionHooks executionHooks;
         private TabSessionService tabSession;
 
+        private static SqlPrompterPackage instance;
+
+        /// <summary>Shows the Code Analysis Issues tool window (#586), created at the first use; it follows the active SQL editor itself.</summary>
+        internal static void ShowCodeIssues()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                var pane = instance?.FindToolWindow(typeof(CodeIssuesToolWindowPane), 0, true);
+                if (pane?.Frame is Microsoft.VisualStudio.Shell.Interop.IVsWindowFrame frame)
+                {
+                    Microsoft.VisualStudio.ErrorHandler.ThrowOnFailure(frame.Show());
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Showing the Code Analysis Issues window failed", ex);
+            }
+        }
+
         protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress)
         {
+            instance = this;
             Log.Write("SQL Prompter " + (UpdateService.CurrentVersion()?.ToString() ?? typeof(SqlPrompterPackage).Assembly.GetName().Version.ToString()) + " loaded.");
             SnippetService.Start();
             UsageService.Start();
@@ -101,6 +132,8 @@ namespace SqlPrompter.Ssms
             if (await GetServiceAsync(typeof(IMenuCommandService)) is OleMenuCommandService commands)
             {
                 MenuState.Add(commands, CommandSet, RefreshMetadataId, SqlPrompter.Core.Editing.MenuCommandKind.RefreshMetadata, () => RefreshMetadata());
+                commands.AddCommand(new MenuCommand((s, e) => ClearCachedMetadata(), new CommandID(CommandSet, ClearCachedMetadataId)));
+                commands.AddCommand(new MenuCommand((s, e) => GoToTab(), new CommandID(CommandSet, GoToTabId)));
                 commands.AddCommand(new MenuCommand((s, e) => OpenLog(), new CommandID(CommandSet, OpenLogId)));
                 commands.AddCommand(new MenuCommand((s, e) => UpdateService.CheckNow(), new CommandID(CommandSet, CheckForUpdatesId)));
                 commands.AddCommand(new MenuCommand((s, e) => HelpLauncher.Open(), new CommandID(CommandSet, HelpId)));
@@ -112,6 +145,10 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, ShowSuggestionsId, SqlPrompter.Core.Editing.MenuCommandKind.ShowSuggestions, () => ShowSuggestions());
                 commands.AddCommand(new MenuCommand((s, e) => PickerKey(left: true), new CommandID(CommandSet, PickerLeftId)));
                 commands.AddCommand(new MenuCommand((s, e) => PickerKey(left: false), new CommandID(CommandSet, PickerRightId)));
+                commands.AddCommand(new MenuCommand((s, e) => ExtendByWordPart(left: true), new CommandID(CommandSet, WordPartLeftExtendId)));
+                commands.AddCommand(new MenuCommand((s, e) => ExtendByWordPart(left: false), new CommandID(CommandSet, WordPartRightExtendId)));
+                commands.AddCommand(new MenuCommand((s, e) => CategoryKey(-1), new CommandID(CommandSet, CategoryPreviousId)));
+                commands.AddCommand(new MenuCommand((s, e) => CategoryKey(1), new CommandID(CommandSet, CategoryNextId)));
                 MenuState.Add(commands, CommandSet, SurroundWithSnippetId, SqlPrompter.Core.Editing.MenuCommandKind.SurroundWithSnippet, () => SurroundSelection());
                 MenuState.Add(commands, CommandSet, NewSnippetFromSelectionId, SqlPrompter.Core.Editing.MenuCommandKind.NewSnippetFromSelection, () => NewSnippetFromSelection());
                 commands.AddCommand(new MenuCommand((s, e) => ManageSnippets(), new CommandID(CommandSet, ManageSnippetsId)));
@@ -158,6 +195,8 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, ScriptSummaryId, SqlPrompter.Core.Editing.MenuCommandKind.ScriptSummary, () => RefactorCommands.ShowSummary(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatement, () => RunStatement.Run(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementsUpToCaretId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatementsUpToCaret, () => RunStatement.RunUpToCaret(ActiveEditor.GetView()));
+                MenuState.Add(commands, CommandSet, RunBatchAtCaretId, SqlPrompter.Core.Editing.MenuCommandKind.RunBatchAtCaret, () => RunStatement.RunBatch(ActiveEditor.GetView()));
+                commands.AddCommand(new MenuCommand((s, e) => ShowCodeIssues(), new CommandID(CommandSet, ShowCodeIssuesId)));
                 MenuState.Add(commands, CommandSet, ParameterInfoId, SqlPrompter.Core.Editing.MenuCommandKind.ParameterInfo, () => { if (ActiveEditor.GetView() is Microsoft.VisualStudio.Text.Editor.IWpfTextView view) { ParameterInfoPopup.Show(view); } });
             }
 
@@ -181,6 +220,41 @@ namespace SqlPrompter.Ssms
             {
                 Log.Error("Starting the schema change watcher failed", ex);
             }
+        }
+
+        /// <summary>Frees the memory of every loaded database and linked server (#590); they load again when used. Also a button on the settings page Connections.</summary>
+        /// <summary>Go To Tab (#593): the open query tabs in the quick actions popup; Enter activates one.</summary>
+        internal static void GoToTab()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var session = instance?.tabSession;
+            var view = ActiveEditor.GetLastView();
+            if (session == null || view == null)
+            {
+                RefreshNow.SetStatus("SQL Prompter: Go To Tab needs an open query window.");
+                return;
+            }
+
+            var items = session.OpenTabs().Select(t => Tuple.Create<string, string, Action>(SqlPrompter.Core.History.TabSwitcher.Title(t.Value, t.Key), SqlPrompter.Core.History.TabSwitcher.Description(t.Value), () =>
+            {
+                // After the popup has closed and given the focus back to its editor; activating at once loses to that focus.
+                _ = ThreadHelper.JoinableTaskFactory.StartOnIdle(() =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    if (!session.ActivateDocument(t.Key))
+                    {
+                        RefreshNow.SetStatus("SQL Prompter: the tab is no longer open.");
+                    }
+                });
+            })).ToList();
+            QuickActionsPopup.ShowItems(view, items, "Go to tab: type a part of the name, server, database or text; Enter switches, Esc closes");
+        }
+
+        internal static void ClearCachedMetadata()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            MetadataService.Current?.ClearAll();
+            RefreshNow.SetStatus("SQL Prompter: cached metadata cleared; each database loads again when it is used.");
         }
 
         private static void RefreshMetadata()
@@ -694,6 +768,11 @@ namespace SqlPrompter.Ssms
                     }
                 }
 
+                if (MoveByWordPart(left, extend: false))
+                {
+                    return;
+                }
+
                 if (SsmsCompatibility.Has(SqlPrompter.Core.Compatibility.SsmsFeature.WordKeys))
                 {
                     var dte = (EnvDTE.DTE)GetGlobalService(typeof(EnvDTE.DTE));
@@ -706,6 +785,85 @@ namespace SqlPrompter.Ssms
             }
         }
 
+
+        /// <summary>Ctrl+Shift+Left / Ctrl+Shift+Right (#597): extend the selection by a part of a CamelCase name, else by a word as before.</summary>
+        private void ExtendByWordPart(bool left)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                if (MoveByWordPart(left, extend: true))
+                {
+                    return;
+                }
+
+                var dte = (EnvDTE.DTE)GetGlobalService(typeof(EnvDTE.DTE));
+                dte.ExecuteCommand(left ? "Edit.WordPreviousExtend" : "Edit.WordNextExtend");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Extending the selection by a word failed", ex);
+            }
+        }
+
+        /// <summary>Moves the caret to the next or previous part of the name at the caret when the option is on (#597); false when it does not apply.</summary>
+        private static bool MoveByWordPart(bool left, bool extend)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!SettingsService.Current.Behavior.CamelCaseWordMoves || !(ActiveEditor.GetView() is Microsoft.VisualStudio.Text.Editor.IWpfTextView view))
+            {
+                return false;
+            }
+
+            var caret = view.Caret.Position.BufferPosition;
+            var line = caret.GetContainingLine();
+            var column = caret.Position - line.Start.Position;
+            var text = line.GetText();
+            var target = left ? SqlPrompter.Core.Editing.WordParts.Previous(text, column) : SqlPrompter.Core.Editing.WordParts.Next(text, column);
+            if (target == null)
+            {
+                return false;
+            }
+
+            var point = new Microsoft.VisualStudio.Text.SnapshotPoint(caret.Snapshot, line.Start.Position + target.Value);
+            if (extend)
+            {
+                var anchor = view.Selection.IsEmpty ? new Microsoft.VisualStudio.Text.VirtualSnapshotPoint(caret) : view.Selection.AnchorPoint;
+                view.Selection.Select(anchor, new Microsoft.VisualStudio.Text.VirtualSnapshotPoint(point));
+            }
+            else
+            {
+                view.Selection.Clear();
+            }
+
+            view.Caret.MoveTo(point);
+            view.Caret.EnsureVisible();
+            return true;
+        }
+
+        /// <summary>
+        /// Ctrl+Up / Ctrl+Down: the previous or the next category of the shown suggestion list (#588). Where no list with categories is shown the command
+        /// does what the key did before (Edit.ScrollLineUp, Edit.ScrollLineDown).
+        /// </summary>
+        private void CategoryKey(int step)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                if (ActiveEditor.GetView() is Microsoft.VisualStudio.Text.Editor.IWpfTextView view &&
+                    view.Properties.TryGetProperty(typeof(SqlCompletionPresenter), out SqlCompletionPresenter presenter) && presenter.CycleCategory(step))
+                {
+                    return;
+                }
+
+                var dte = (EnvDTE.DTE)GetGlobalService(typeof(EnvDTE.DTE));
+                dte.ExecuteCommand(step < 0 ? "Edit.ScrollLineUp" : "Edit.ScrollLineDown");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Switching the suggestion category failed", ex);
+            }
+        }
 
         private void OpenLog()
         {

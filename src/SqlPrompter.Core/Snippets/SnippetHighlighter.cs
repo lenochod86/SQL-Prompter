@@ -34,7 +34,7 @@ namespace SqlPrompter.Core.Snippets
             "syslogins", "sysfiles", "sysfilegroups", "sysconstraints", "sysreferences", "systypes", "sysmessages", "sysservers",
         };
 
-        private static readonly Regex FieldPattern = new Regex(@"\$[A-Za-z_][A-Za-z0-9_]*(\([^)\r\n]*\))?\$|\$\$", RegexOptions.Compiled);
+        private static readonly Regex FieldPattern = new Regex(@"\$[A-Za-z_][A-Za-z0-9_]*(\([^)\r\n]*\))?\$|\$\$|" + SnippetExpander.TemplateParameterPattern, RegexOptions.Compiled);
 
         /// <summary>The kind of every character of the text; a field (<c>$CURSOR$</c>, <c>$name$</c>, <c>$DATE(format)$</c>) wins over the SQL inside it.</summary>
         public static int[] Classify(string text)

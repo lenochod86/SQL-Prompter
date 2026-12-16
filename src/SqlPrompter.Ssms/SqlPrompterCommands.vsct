@@ -124,6 +124,12 @@
           <ButtonText>Refresh Metadata</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidClearCachedMetadata" priority="0x0101" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="MetadataGroup" />
+        <Strings>
+          <ButtonText>Clear Cached Metadata</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidSettings" priority="0x00F0" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="DiagnosticsGroup" />
         <Strings>
@@ -185,11 +191,39 @@
           <ButtonText>Picker Left</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidWordPartLeftExtend" priority="0x00F3" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Word Part Left Extend</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidWordPartRightExtend" priority="0x00F4" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Word Part Right Extend</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidPickerRight" priority="0x00F2" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
         <CommandFlag>CommandWellOnly</CommandFlag>
         <Strings>
           <ButtonText>Picker Right</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidCategoryPrevious" priority="0x00F3" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Previous Suggestion Category</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidCategoryNext" priority="0x00F4" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Next Suggestion Category</ButtonText>
         </Strings>
       </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidShowSuggestions" priority="0x00F0" type="Button">
@@ -220,6 +254,12 @@
         <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
         <Strings>
           <ButtonText>Run Statements Up To Caret</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidRunBatchAtCaret" priority="0x0103" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <Strings>
+          <ButtonText>Run Batch At Caret</ButtonText>
         </Strings>
       </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidQueryHistoryToolbar" priority="0x0100" type="Button">
@@ -277,6 +317,12 @@
           <ButtonText>Quick Open Object</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidShowCodeIssues" priority="0x011B" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="EditingGroup" />
+        <Strings>
+          <ButtonText>Show Code Analysis Issues</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidFindInvalidObjects" priority="0x011B" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="EditingGroup" />
         <Strings>
@@ -299,6 +345,12 @@
         <Parent guid="guidSqlPrompterCmdSet" id="EditingGroup" />
         <Strings>
           <ButtonText>Reopen Closed Query Tab</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidGoToTab" priority="0x011C" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="EditingGroup" />
+        <Strings>
+          <ButtonText>Go To Tab...</ButtonText>
         </Strings>
       </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidRenameQueryTab" priority="0x011D" type="Button">
@@ -534,6 +586,14 @@
       <IDSymbol name="cmdidFindInvalidObjects" value="0x0140" />
       <IDSymbol name="cmdidAddBrackets" value="0x0141" />
       <IDSymbol name="cmdidApplyCasing" value="0x0142" />
+      <IDSymbol name="cmdidRunBatchAtCaret" value="0x0143" />
+      <IDSymbol name="cmdidShowCodeIssues" value="0x0144" />
+      <IDSymbol name="cmdidCategoryPrevious" value="0x0145" />
+      <IDSymbol name="cmdidCategoryNext" value="0x0146" />
+      <IDSymbol name="cmdidClearCachedMetadata" value="0x0147" />
+      <IDSymbol name="cmdidGoToTab" value="0x0148" />
+      <IDSymbol name="cmdidWordPartLeftExtend" value="0x0149" />
+      <IDSymbol name="cmdidWordPartRightExtend" value="0x014A" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />

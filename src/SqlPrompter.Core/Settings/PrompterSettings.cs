@@ -48,6 +48,10 @@ namespace SqlPrompter.Core.Settings
         [DataMember(Name = "updates")]
         public UpdateSettings Updates { get; set; }
 
+        /// <summary>Which servers, databases and schemas load suggestions (#590).</summary>
+        [DataMember(Name = "metadata")]
+        public MetadataLoadSettings Metadata { get; set; }
+
         /// <summary>The active formatting style (what Format Document and the inserted lists use). It is always a copy of the active named style.</summary>
         [DataMember(Name = "formatting")]
         public FormatStyle Formatting { get; set; }
@@ -60,7 +64,7 @@ namespace SqlPrompter.Core.Settings
         [DataMember(Name = "activeFormattingStyle")]
         public string ActiveFormattingStyle { get; set; }
 
-        public PrompterSettings Clone() => new PrompterSettings { Version = Version, Behavior = Behavior.Clone(), Aliases = Aliases.Clone(), Joins = Joins.Clone(), Inserts = Inserts.Clone(), Snippets = Snippets.Clone(), Coloring = Coloring.Clone(), Analysis = Analysis.Clone(), Updates = Updates.Clone(), Formatting = Formatting.Clone(), FormattingStyles = (FormattingStyles ?? new List<NamedFormatStyle>()).Select(s => s.Clone()).ToList(), ActiveFormattingStyle = ActiveFormattingStyle };
+        public PrompterSettings Clone() => new PrompterSettings { Version = Version, Behavior = Behavior.Clone(), Aliases = Aliases.Clone(), Joins = Joins.Clone(), Inserts = Inserts.Clone(), Snippets = Snippets.Clone(), Coloring = Coloring.Clone(), Analysis = Analysis.Clone(), Updates = Updates.Clone(), Metadata = Metadata.Clone(), Formatting = Formatting.Clone(), FormattingStyles = (FormattingStyles ?? new List<NamedFormatStyle>()).Select(s => s.Clone()).ToList(), ActiveFormattingStyle = ActiveFormattingStyle };
 
         public SqlPrompter.Core.Completion.SuggestionOptions ToSuggestionOptions() =>
             new SqlPrompter.Core.Completion.SuggestionOptions(Behavior.KeywordCase, Aliases, null, Joins, null, Inserts, new SqlPrompter.Core.Completion.EditorLayout { Style = Formatting });
@@ -90,6 +94,7 @@ namespace SqlPrompter.Core.Settings
             Coloring = Coloring ?? new ColorSettings();
             Analysis = Analysis ?? new AnalysisSettings();
             Updates = Updates ?? new UpdateSettings();
+            Metadata = Metadata ?? new MetadataLoadSettings();
             Formatting = Formatting ?? new FormatStyle();
             EnsureStyles();
         }
@@ -153,6 +158,7 @@ namespace SqlPrompter.Core.Settings
             Coloring = new ColorSettings();
             Analysis = new AnalysisSettings();
             Updates = new UpdateSettings();
+            Metadata = new MetadataLoadSettings();
             Formatting = new FormatStyle();
             // Empty on purpose: a file from before the styles has only 'formatting', which EnsureStyles turns into the first style.
             FormattingStyles = new List<NamedFormatStyle>();
@@ -249,6 +255,14 @@ namespace SqlPrompter.Core.Settings
         /// <summary>The description area shows the descriptions that the database keeps (extended property MS_Description) for the selected object and its columns.</summary>
         [DataMember(Name = "showDbDescriptions")]
         public bool ShowDbDescriptions { get; set; }
+
+        /// <summary>Refreshing the metadata (Refresh Metadata, a CREATE or ALTER that ran) also runs Edit.RefreshLocalCache, so the red squiggles of SSMS forget the old objects (#596).</summary>
+        [DataMember(Name = "refreshSsmsIntelliSense")]
+        public bool RefreshSsmsIntelliSense { get; set; }
+
+        /// <summary>Ctrl+Left and Ctrl+Right (with Shift: extend the selection) stop at the parts of a CamelCase or snake_case name (#597).</summary>
+        [DataMember(Name = "camelCaseWordMoves")]
+        public bool CamelCaseWordMoves { get; set; }
 
         /// <summary>A tooltip over a name says what it is (alias, table, column, variable, function, procedure).</summary>
         [DataMember(Name = "showHover")]
@@ -400,6 +414,7 @@ namespace SqlPrompter.Core.Settings
             QuickActionsOnCtrl = true;
             ShowStarHint = true;
             ShowDbDescriptions = true;
+            RefreshSsmsIntelliSense = true;
             ShowHover = true;
             KeepHistory = true;
             HistoryAsTab = true;

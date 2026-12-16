@@ -35,11 +35,15 @@
 <ul>
   <li><b>Open:</b> tap <kbd>Ctrl</kbd> (press and release it without any other key or the mouse in between). <kbd>Ctrl</kbd> used together with another key or the mouse does not open it, so <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Space</kbd> and the other shortcuts are not affected. The option <em>Quick actions on a tap of Ctrl</em> turns the tap off.</li>
   <li><b>Contents:</b> the actions of the SQL Prompter menu that fit the situation (the ones for a selection when there is one, the ones for the whole script otherwise) and the snippets that fit, each with a one-line description. It also has <b>Script Outline</b>.</li>
+  <li><b>SSMS commands and settings:</b> common SSMS commands (<code>SSMS: Include Actual Execution Plan (Ctrl+M)</code>, New Query, Results To Text, Change Connection, Comment Selection and more, with their key) run as from the SSMS menu. <code>Setting: Enable suggestions (on)</code> and the other on/off options switch at once (<kbd>Shift</kbd>+<kbd>Enter</kbd> opens their settings page instead), and <code>Settings: Completion</code> and the other pages open the settings window there. Typing <code>plan</code> or <code>suggest</code> finds them.</li>
   <li><b>Use:</b> type to filter (every typed word must be in the name or the description), <kbd>Up</kbd> / <kbd>Down</kbd> to move, <kbd>Enter</kbd> runs the item, <kbd>Esc</kbd>, a second tap of <kbd>Ctrl</kbd> or a click outside closes it. It opens on the monitor of the caret.</li>
 </ul>
 
 <h3>Script Outline</h3>
 <p>Lists the structure of the script: batches (<code>GO</code>), statements (the first line), variables of <code>DECLARE</code>, temporary tables (created or dropped), CTE names and the header of a procedure, function, view or trigger. Typing filters, <kbd>Enter</kbd> moves the caret to that place and centers the line. Unfinished code gives a shorter outline and never fails.</p>
+
+<h2 id="go-to-tab">Go To Tab</h2>
+<p><b>SQL Prompter &gt; Go To Tab...</b> (or <code>Go To Tab...</code> in the quick actions) lists the open query tabs: the name of the tab, then its server and database and the first line of its text. Typing filters by any part of them, the same way as the quick actions; <kbd>Enter</kbd> switches to the tab, <kbd>Esc</kbd> closes the list. It has no key by default; bind one to <code>SQLPrompter.GoToTab</code> in <b>Tools &gt; Options &gt; Environment &gt; Keyboard</b>.</p>
 
 <h2>Quick Open Object</h2>
 <figure>

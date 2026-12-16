@@ -72,6 +72,7 @@ namespace SqlPrompter.Ssms
         private const double RowHeight = 22;
         private const double GripHeight = 14;
         private const double FooterHeight = 24;
+        private const double CategoryHeight = 24;
         private const int MinRows = 4;
         private const int MaxRows = 40;
         private const double MinWidth = 300;
@@ -137,6 +138,10 @@ namespace SqlPrompter.Ssms
         private readonly Grid listGrid;
         private readonly StackPanel footerPanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(4, 1, 20, 1), Visibility = Visibility.Collapsed };
         private ListFooter footer;
+        private readonly StackPanel categoryPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 2, 20, 1), Visibility = Visibility.Collapsed };
+        private IReadOnlyList<SqlPrompter.Core.Completion.SuggestionCategory> categoriesOffered = new SqlPrompter.Core.Completion.SuggestionCategory[0];
+        private SqlPrompter.Core.Completion.SuggestionCategory categoryActive;
+        private Action<SqlPrompter.Core.Completion.SuggestionCategory> chooseCategory;
 
         /// <summary>The items shown with a check box (the column picker); null for a normal list.</summary>
         public HashSet<CompletionItem> CheckedItems { get; set; }
@@ -173,8 +178,11 @@ namespace SqlPrompter.Ssms
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto, MinHeight = GripHeight });
-            Grid.SetRow(footerPanel, 1);
-            grid.Children.Add(footerPanel);
+            var bottomPanel = new StackPanel { Orientation = Orientation.Vertical };
+            bottomPanel.Children.Add(categoryPanel);
+            bottomPanel.Children.Add(footerPanel);
+            Grid.SetRow(bottomPanel, 1);
+            grid.Children.Add(bottomPanel);
             Grid.SetColumn(rowPanel, 0);
             Grid.SetColumn(scrollBar, 1);
             grid.Children.Add(rowPanel);
@@ -238,9 +246,9 @@ namespace SqlPrompter.Ssms
             };
         }
 
-#pragma warning disable CS0067 // never raised yet: no filter buttons
         public event EventHandler<CompletionFilterChangedEventArgs> FiltersChanged;
 
+#pragma warning disable CS0067 // never raised: the session closes the list itself
         public event EventHandler<CompletionClosedEventArgs> CompletionClosed;
 #pragma warning restore CS0067
 
@@ -266,6 +274,7 @@ namespace SqlPrompter.Ssms
             ThreadHelper.ThrowIfNotOnUIThread();
             CheckedItems = null;
             SetFooter(SessionFooter(session));
+            SessionCategories(presentation.Filters);
             Present(presentation.ItemList, presentation.ItemList, presentation.SelectedItemIndex, presentation.UseSoftSelection,
                 presentation.DisplaySuggestionItem && presentation.SuggestionItem != null, presentation.SuggestionItem, presentation.SelectSuggestionItem, presentation.ApplicableToSpan);
         }
@@ -604,6 +613,114 @@ namespace SqlPrompter.Ssms
             descriptionPopup.IsOpen = false;
         }
 
+        /// <summary>The category buttons of the editor's own list: one for each filter the item manager offers, and All (no filter selected).</summary>
+        private void SessionCategories(System.Collections.Immutable.ImmutableArray<CompletionFilterWithState> filters)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var offered = filters.Select(f => SqlCompletionSource.CategoryOf(f.Filter)).Where(c => c.HasValue).Select(c => c.Value).ToList();
+            if (offered.Count > 0)
+            {
+                offered.Insert(0, SqlPrompter.Core.Completion.SuggestionCategory.All);
+            }
+
+            var active = filters.Where(f => f.IsSelected).Select(f => SqlCompletionSource.CategoryOf(f.Filter)).FirstOrDefault(c => c.HasValue) ?? SqlPrompter.Core.Completion.SuggestionCategory.All;
+            SetCategories(offered, active, chosen =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                var changed = System.Collections.Immutable.ImmutableArray.Create(filters.Select(f => f.WithSelected(SqlCompletionSource.CategoryOf(f.Filter) == chosen)).ToArray());
+                FiltersChanged?.Invoke(this, new CompletionFilterChangedEventArgs(changed));
+            });
+        }
+
+        /// <summary>
+        /// Shows the category buttons under the list (#588): <paramref name="offered"/> is empty for none, <paramref name="choose"/> is called with the category
+        /// clicked or reached by Ctrl+Up / Ctrl+Down. Used by the editor's list and by the list SQL Prompter runs itself.
+        /// </summary>
+        public void SetCategories(IReadOnlyList<SqlPrompter.Core.Completion.SuggestionCategory> offered, SqlPrompter.Core.Completion.SuggestionCategory active, Action<SqlPrompter.Core.Completion.SuggestionCategory> choose)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            chooseCategory = choose;
+            var same = offered.SequenceEqual(categoriesOffered) && active == categoryActive && categoryPanel.Children.Count > 0;
+            categoriesOffered = offered.ToList();
+            categoryActive = active;
+            categoryPanel.Visibility = offered.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (same)
+            {
+                return;
+            }
+
+            categoryPanel.Children.Clear();
+            foreach (var category in offered)
+            {
+                categoryPanel.Children.Add(CategoryButton(category, category == active));
+            }
+        }
+
+        /// <summary>Ctrl+Down (1) or Ctrl+Up (-1): the next or the previous category of the shown list. False when the list shows no categories.</summary>
+        public bool CycleCategory(int step)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!popup.IsOpen || categoriesOffered.Count == 0 || chooseCategory == null)
+            {
+                return false;
+            }
+
+            chooseCategory(SqlPrompter.Core.Completion.SuggestionCategories.Next(categoriesOffered, categoryActive, step));
+            return true;
+        }
+
+        private FrameworkElement CategoryButton(SqlPrompter.Core.Completion.SuggestionCategory category, bool active)
+        {
+            var name = SqlPrompter.Core.Completion.SuggestionCategories.Name(category);
+            FrameworkElement content;
+            if (category == SqlPrompter.Core.Completion.SuggestionCategory.All)
+            {
+                var text = new TextBlock { Text = name, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 3, 0) };
+                text.SetResourceReference(TextBlock.ForegroundProperty, VsBrushes.ToolWindowTextKey);
+                content = text;
+            }
+            else
+            {
+                var icon = SqlCompletionSource.CategoryFilters[category].Image.ImageId;
+                var image = new CrispImage { Width = 16, Height = 16, Moniker = new ImageMoniker { Guid = icon.Guid, Id = icon.Id } };
+                ImageThemingUtilities.SetImageBackgroundColor(image, BackgroundColor);
+                content = image;
+            }
+
+            var button = new Border
+            {
+                Child = content,
+                Height = 20,
+                MinWidth = 22,
+                Padding = new Thickness(2, 1, 2, 1),
+                Margin = new Thickness(0, 0, 2, 0),
+                BorderThickness = new Thickness(1),
+                ToolTip = name + (active ? " (shown)" : string.Empty) + " - Ctrl+Up / Ctrl+Down: previous / next category",
+                Cursor = Cursors.Hand,
+            };
+            void Look(bool over)
+            {
+                var accent = Row.Rgb(VSColorTheme.GetThemedColor(EnvironmentColors.SystemHighlightColorKey));
+                var back = Row.Rgb(VSColorTheme.GetThemedColor(EnvironmentColors.ToolWindowBackgroundColorKey));
+                var text = Row.Rgb(VSColorTheme.GetThemedColor(EnvironmentColors.ToolWindowTextColorKey));
+                button.Background = active || over
+                    ? Row.Solid(SqlPrompter.Core.Completion.RowTint.Background(accent, back, text, active ? SqlPrompter.Core.Completion.RowTint.SelectedRatio : SqlPrompter.Core.Completion.RowTint.HoverRatio))
+                    : Brushes.Transparent;
+                button.BorderBrush = active ? Row.Solid(SqlPrompter.Core.Completion.RowTint.Blend(accent, back, 0.6)) : Brushes.Transparent;
+            }
+
+            Look(false);
+            button.MouseEnter += (s, e) => Look(true);
+            button.MouseLeave += (s, e) => Look(false);
+            button.MouseLeftButtonDown += (s, e) =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                e.Handled = true;
+                chooseCategory?.Invoke(category);
+            };
+            return button;
+        }
+
         public void Dispose() => Close();
 
         private static Popup CreatePopup(UIElement content)
@@ -647,6 +764,7 @@ namespace SqlPrompter.Ssms
                 Cursor = System.Windows.Input.Cursors.SizeNWSE,
                 Focusable = false,
                 HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
                 Width = 16,
                 Height = GripHeight,
                 ToolTip = "Drag to resize the list",
@@ -1143,7 +1261,7 @@ namespace SqlPrompter.Ssms
                 // The bounds are in the unzoomed units of the text view; the placement is computed in the units of the editor control (scaled, #501)
                 // because the list has its real size, and the offsets are divided by the zoom again, which WPF applies to them (#567).
                 var zoom = view.ZoomLevel / 100.0;
-                var fixedHeight = (showSuggestion ? RowHeight : 0) + (footer == null ? GripHeight : FooterHeight + (string.IsNullOrEmpty(footer.Hint) ? 0 : 20)) + 2;
+                var fixedHeight = (showSuggestion ? RowHeight : 0) + (categoryPanel.Visibility == Visibility.Visible ? CategoryHeight : 0) + (footer == null ? GripHeight : FooterHeight + (string.IsNullOrEmpty(footer.Hint) ? 0 : 20)) + 2;
                 var left = (bounds.Left - view.ViewportLeft) * zoom;
                 var lineTop = (bounds.Top - view.ViewportTop) * zoom;
                 var lineBottom = (bounds.Bottom - view.ViewportTop) * zoom;
@@ -1344,12 +1462,12 @@ namespace SqlPrompter.Ssms
 
             private Look look;
 
-            private static int Rgb(System.Drawing.Color c)
+            internal static int Rgb(System.Drawing.Color c)
             {
                 return (c.R << 16) | (c.G << 8) | c.B;
             }
 
-            private static SolidColorBrush Solid(int rgb)
+            internal static SolidColorBrush Solid(int rgb)
             {
                 var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
                 brush.Freeze();

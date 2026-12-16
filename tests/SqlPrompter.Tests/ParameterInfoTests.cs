@@ -64,9 +64,19 @@ namespace SqlPrompter.Tests
         public void TheCurrentParameterFollowsTheCommas(string sql, int expected) => Assert.Equal(expected, Find(sql).Current);
 
         [Fact]
-        public void NestedBuiltInFunctionShowsTheOuterCall()
+        public void NestedBuiltInFunctionShowsItsOwnSignature()
         {
+            // Since #585 the built-in functions are known: the innermost call wins, as for the functions of the database.
             var info = Find("SELECT dbo.fnTax(ISNULL(|");
+
+            Assert.Equal("ISNULL", info.Name);
+            Assert.Equal(0, info.Current);
+        }
+
+        [Fact]
+        public void AnUnknownFunctionInsideACallShowsTheOuterCall()
+        {
+            var info = Find("SELECT dbo.fnTax(SOMEFUNC(|");
 
             Assert.Equal("dbo.fnTax", info.Name);
             Assert.Equal(0, info.Current);
@@ -87,7 +97,6 @@ namespace SqlPrompter.Tests
         [InlineData("SELECT dbo.fnTax(1, 2); SELECT (|")]
         [InlineData("SELECT * FROM dbo.Orders WHERE Id IN (|")]
         [InlineData("SELECT dbo.fnNow(|")]
-        [InlineData("SELECT UPPER(|")]
         [InlineData("SELECT dbo.fnTax('(|')")]
         public void NothingIsShownOutsideACallOfAKnownFunction(string sql) => Assert.Null(Find(sql));
 

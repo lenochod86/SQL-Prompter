@@ -84,9 +84,41 @@ namespace SqlPrompter.Ssms
         internal const string SnippetKey = "SqlPrompter.Snippet";
         internal const string DescriptionPropertyKey = DescriptionKey;
 
-        /// <summary>Button at the bottom of the list that shows the list comes from SQL Prompter.</summary>
-        private static readonly ImmutableArray<CompletionFilter> Filters = ImmutableArray.Create(
-            new CompletionFilter("SQL Prompter", "Q", Icon(KnownMonikers.Database, "SQL Prompter")));
+        /// <summary>The items of the column picker and the loading item belong to no category.</summary>
+        private static readonly ImmutableArray<CompletionFilter> Filters = ImmutableArray<CompletionFilter>.Empty;
+
+        /// <summary>The filter of each category (#588): every item carries the filter of its category, the presenter shows a button for each.</summary>
+        internal static readonly IReadOnlyDictionary<SuggestionCategory, CompletionFilter> CategoryFilters = new Dictionary<SuggestionCategory, CompletionFilter>
+        {
+            [SuggestionCategory.Tables] = new CompletionFilter("Tables", "T", Icon(KnownMonikers.Table, "Tables")),
+            [SuggestionCategory.Views] = new CompletionFilter("Views", "V", Icon(KnownMonikers.View, "Views")),
+            [SuggestionCategory.Columns] = new CompletionFilter("Columns", "C", Icon(KnownMonikers.Column, "Columns")),
+            [SuggestionCategory.Functions] = new CompletionFilter("Functions", "F", Icon(KnownMonikers.ScalarFunction, "Functions")),
+            [SuggestionCategory.Procedures] = new CompletionFilter("Procedures", "P", Icon(KnownMonikers.StoredProcedure, "Procedures")),
+            [SuggestionCategory.Snippets] = new CompletionFilter("Snippets", "S", Icon(KnownMonikers.KeywordSnippet, "Snippets")),
+            [SuggestionCategory.Other] = new CompletionFilter("Other", "O", Icon(KnownMonikers.IntellisenseKeyword, "Other")),
+        };
+
+        private static readonly IReadOnlyDictionary<SuggestionCategory, ImmutableArray<CompletionFilter>> CategoryFilterArrays =
+            CategoryFilters.ToDictionary(p => p.Key, p => ImmutableArray.Create(p.Value));
+
+        /// <summary>The category of an item, from its kind; null for the items without one (loading, column picker).</summary>
+        internal static SuggestionCategory? CategoryOf(CompletionItem item) =>
+            item.Properties.TryGetProperty(KindKey, out SuggestionKind kind) ? SuggestionCategories.Of(kind) : (SuggestionCategory?)null;
+
+        /// <summary>The category of a filter of <see cref="CategoryFilters"/>; null for another filter.</summary>
+        internal static SuggestionCategory? CategoryOf(CompletionFilter filter)
+        {
+            foreach (var pair in CategoryFilters)
+            {
+                if (ReferenceEquals(pair.Value, filter))
+                {
+                    return pair.Key;
+                }
+            }
+
+            return null;
+        }
 
         private static readonly IReadOnlyDictionary<SuggestionKind, ImageElement> Icons = new Dictionary<SuggestionKind, ImageElement>
         {
@@ -524,7 +556,7 @@ namespace SqlPrompter.Ssms
                 suggestion.DisplayText,
                 this,
                 Icons[suggestion.Kind],
-                Filters,
+                CategoryFilterArrays[SuggestionCategories.Of(suggestion.Kind)],
                 suggestion.Suffix ?? string.Empty,
                 suggestion.InsertText,
                 rank ? suggestion.RankedSortText(UsageService.Statistics.CountOf(usageKey)) : suggestion.SortText,

@@ -103,6 +103,13 @@ namespace SqlPrompter.Ssms
                 var lines = text.Length == 0
                     ? new System.Collections.Generic.List<object>()
                     : text.Split('\n').Select(l => (object)new ClassifiedTextElement(new ClassifiedTextRun("natural language", l))).ToList();
+                if (info.DocumentationUrl != null)
+                {
+                    // A built-in function (#585): a link to its documentation, opened in the browser only when clicked.
+                    var url = info.DocumentationUrl;
+                    lines.Add(new ClassifiedTextElement(new ClassifiedTextRun("natural language", "Microsoft documentation", () => OpenDocumentation(url), url, ClassifiedTextRunStyle.Underline)));
+                }
+
                 if (info.DescriptionObject != null && info.DescriptionColumn == null && objectDatabase is DatabaseSnapshot database)
                 {
                     // The definition of the object below the short info, loaded in the background (#350).
@@ -120,6 +127,18 @@ namespace SqlPrompter.Ssms
             {
                 Log.Error("Building the tooltip failed", ex);
                 return null;
+            }
+        }
+
+        private static void OpenDocumentation(string url)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Opening the documentation failed", ex);
             }
         }
 

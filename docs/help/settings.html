@@ -40,7 +40,8 @@
   <tr><td>Show suggestions after a comma</td><td>on</td><td>The list opens after a comma and the space behind it, except in <code>VALUES</code> lists, lists of literals and <code>DECLARE</code>.</td></tr>
   <tr><td>Show a hint for expanding *</td><td>on</td><td>The note <em>Tab: expand columns</em> under a <code>*</code> that <kbd>Tab</kbd> can expand.</td></tr>
   <tr><td>Show a tooltip over names</td><td>on</td><td>Resting the mouse on an alias, table, view, column, variable, function or procedure says what it is.</td></tr>
-  <tr><td>Show descriptions from the database</td><td>on</td><td>Adds the <code>MS_Description</code> properties of the selected object and its columns to the description area.</td></tr>
+  <tr><td>Show descriptions from the database</td><td>on</td><td>Adds the <code>MS_Description</code> properties of the selected object and its columns to the description area.</td></tr>
+  <tr><td>Also refresh the SSMS IntelliSense cache</td><td>on</td><td>Refresh Metadata and the automatic refresh after a <code>CREATE</code>, <code>ALTER</code> or <code>DROP</code> also run <b>Edit &gt; IntelliSense &gt; Refresh Local Cache</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>), so the red squiggles of SSMS under new objects go away.</td></tr>
   <tr><td>Match initials and loose characters</td><td>on</td><td>Besides prefix and contains, the typed text may pick initials or words of a name, or its characters in order.</td></tr>
   <tr><td>Rank by usage</td><td>on</td><td>Items you choose more often come first in their group (<code>%APPDATA%\SqlPrompter\usage.json</code>).</td></tr>
   <tr><td>Keyword case</td><td>follow style</td><td>Case of inserted keywords, functions and data types: follow the formatting style, match what you typed, UPPER, lower.</td></tr>
@@ -50,6 +51,21 @@
   <tr><td>Rows, Width</td><td>12, 0</td><td>Rows visible at once (4-40); width in pixels (0 = as wide as the longest item).</td></tr>
   <tr><td>Insert the selected suggestion on: Space, Dot, Comma, Parentheses, Semicolon, Closing bracket</td><td>Space only</td><td>These keys insert the selected item and are then typed as usual. <kbd>Enter</kbd> and <kbd>Tab</kbd> always insert.</td></tr>
 </table>
+
+<h2 id="connections">Connections</h2>
+<p>Which servers, databases and schemas load suggestions. On a large server, loading only the databases you work with saves time and memory.</p>
+<figure>
+  <img src="images/settings-connections.png" alt="The settings page Connections with two rules" width="760">
+  <figcaption>All except these: the schema <code>Archive</code> of one database and every database whose name starts with <code>SqlPrompterTest_Sh</code> are left out; linked servers are not loaded.</figcaption>
+</figure>
+<table>
+  <tr><th style="width:310px">Option</th><th style="width:80px">Default</th><th>Effect</th></tr>
+  <tr><td>Load suggestions for</td><td>All servers, databases and schemas</td><td><b>Only these</b> loads only the databases and schemas the rules name; <b>All except these</b> loads everything but them.</td></tr>
+  <tr><td>Servers, databases and schemas</td><td>none</td><td>One rule per row. <code>*</code> matches any text and <code>?</code> one character, case is ignored and an empty cell matches everything. A row without a schema stands for the whole database; with a schema, only that schema is loaded (Only these) or left out (All except these). The server is the name the query window is connected to.</td></tr>
+  <tr><td>Load linked servers</td><td>on</td><td>Off: linked servers, their databases, tables and columns are not offered in four-part names and nothing is read from them.</td></tr>
+  <tr><td>Clear cached metadata</td><td></td><td>Frees the memory of every loaded database and linked server; each loads again when it is used (also <b>SQL Prompter &gt; Clear Cached Metadata</b>). A change of the options above does this by itself.</td></tr>
+</table>
+<p>A database that is left out loads nothing: in its query windows the list offers keywords and the names the script declares itself, and its objects are not offered in three-part names from other databases. Its name is still offered where the server lists the databases. The objects of a left-out schema are missing from the list, the tooltips, the JOIN conditions and Quick Open Object.</p>
 
 <h2 id="aliases">Aliases and qualification</h2>
 <table>
@@ -91,7 +107,7 @@
   <tr><th style="width:310px">Option</th><th>Effect</th></tr>
   <tr><td>Mark problems in the editor (default on)</td><td>Squiggles: orange for warnings, gray for hints.</td></tr>
   <tr><td>Filter, Enable all rules, Disable all rules</td><td>Find a rule by words; switch every rule on or off.</td></tr>
-  <tr><td>Each category: Enable all / Disable all, and a check box per rule</td><td>100 rules in seven categories, each with its code, description, severity and default (see <a href="analysis.html">Code analysis</a>).</td></tr>
+  <tr><td>Each category: Enable all / Disable all, and a check box per rule</td><td>133 rules in seven categories, each with its code, description, severity and default (see <a href="analysis.html">Code analysis</a>).</td></tr>
 </table>
 
 <h2 id="formatting">Formatting</h2>
@@ -124,6 +140,7 @@
   <tr><th style="width:310px">Option</th><th style="width:80px">Default</th><th>Effect</th></tr>
   <tr><td>Auto-close: Single quote, Parenthesis, Square bracket, Block comment</td><td>on</td><td>Each pair separately.</td></tr>
   <tr><td>Quick actions on a tap of Ctrl</td><td>on</td><td>A tap of <kbd>Ctrl</kbd> on its own opens the <a href="quick-actions.html">quick actions</a>.</td></tr>
+  <tr><td>Move by parts of CamelCase names</td><td>off</td><td><kbd>Ctrl</kbd>+<kbd>Left</kbd> / <kbd>Right</kbd> stop at <code>Customer|Order|Id</code> and <code>order_|line_|id</code>; with <kbd>Shift</kbd> they extend the selection by a part.</td></tr>
   <tr><td>Highlight matching names</td><td>on</td><td>Other occurrences of the name under the caret.</td></tr>
   <tr><td>Highlight matching keywords of a block</td><td>on</td><td><code>BEGIN</code> / <code>END</code>, <code>CASE</code> / <code>END</code> and so on.</td></tr>
   <tr><td>Highlight matching INSERT columns and values</td><td>on</td><td>The partner of the column or value under the caret in an <code>INSERT</code>.</td></tr>
