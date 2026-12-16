@@ -277,6 +277,12 @@
           <ButtonText>Quick Open Object</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidFindInvalidObjects" priority="0x011B" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="EditingGroup" />
+        <Strings>
+          <ButtonText>Find Invalid Objects</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidFindInCode" priority="0x011A" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="EditingGroup" />
         <Strings>
@@ -379,6 +385,24 @@
           <ButtonText>Script Summary</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidRenameSymbol" priority="0x00D0" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
+        <Strings>
+          <ButtonText>Rename Symbol</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidInlineExec" priority="0x00D1" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
+        <Strings>
+          <ButtonText>Inline EXEC</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidInsertToUpdate" priority="0x00D2" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
+        <Strings>
+          <ButtonText>INSERT To UPDATE</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidQualifyNames" priority="0x00E0" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
         <Strings>
@@ -389,6 +413,18 @@
         <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
         <Strings>
           <ButtonText>Expand All Select Stars</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidAddBrackets" priority="0x00FF" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
+        <Strings>
+          <ButtonText>Add Square Brackets</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidApplyCasing" priority="0x0101" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
+        <Strings>
+          <ButtonText>Apply Casing</ButtonText>
         </Strings>
       </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidRemoveBrackets" priority="0x0100" type="Button">
@@ -492,6 +528,12 @@
       <IDSymbol name="cmdidRemoveAs" value="0x011E" />
       <IDSymbol name="cmdidScriptSummary" value="0x0118" />
       <IDSymbol name="cmdidQualifyNames" value="0x0117" />
+      <IDSymbol name="cmdidRenameSymbol" value="0x013D" />
+      <IDSymbol name="cmdidInlineExec" value="0x013E" />
+      <IDSymbol name="cmdidInsertToUpdate" value="0x013F" />
+      <IDSymbol name="cmdidFindInvalidObjects" value="0x0140" />
+      <IDSymbol name="cmdidAddBrackets" value="0x0141" />
+      <IDSymbol name="cmdidApplyCasing" value="0x0142" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />

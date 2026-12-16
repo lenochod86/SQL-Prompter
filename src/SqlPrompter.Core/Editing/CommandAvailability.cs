@@ -41,6 +41,12 @@ namespace SqlPrompter.Core.Editing
         OpenGridInExcel,
         CopyGridAs,
         CopyGridAsInList,
+        RenameSymbol,
+        InlineExec,
+        InsertToUpdate,
+        FindInvalidObjects,
+        AddBrackets,
+        ApplyCasing,
     }
 
     /// <summary>What a command needs. A command needs all the flags it has.</summary>
@@ -140,6 +146,12 @@ namespace SqlPrompter.Core.Editing
             [MenuCommandKind.ParameterInfo] = CommandNeeds.Editor,
             [MenuCommandKind.ShowSuggestions] = CommandNeeds.Editor,
             [MenuCommandKind.GoToDefinition] = CommandNeeds.Editor,
+            [MenuCommandKind.RenameSymbol] = CommandNeeds.Editor,
+            [MenuCommandKind.InlineExec] = CommandNeeds.Editor,
+            [MenuCommandKind.InsertToUpdate] = CommandNeeds.Editor,
+            [MenuCommandKind.FindInvalidObjects] = CommandNeeds.Editor | CommandNeeds.Connection,
+            [MenuCommandKind.AddBrackets] = CommandNeeds.Editor,
+            [MenuCommandKind.ApplyCasing] = CommandNeeds.Editor,
 
             // A selection as well.
             [MenuCommandKind.UnformatSelection] = CommandNeeds.Editor | CommandNeeds.Selection,

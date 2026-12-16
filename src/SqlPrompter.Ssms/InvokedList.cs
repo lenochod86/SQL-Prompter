@@ -311,6 +311,8 @@ namespace SqlPrompter.Ssms
 
             presenter.Show();
             Show();
+            // An editor's session whose list was shown before is hidden by ours now: it must not take a later Enter (#573).
+            SqlCompletionPresenter.DismissStaleSession(view, SqlCompletionSourceProvider.Current?.Broker, "the list of SQL Prompter");
         }
 
         private void OpenAtCaret(bool picker)
@@ -353,6 +355,20 @@ namespace SqlPrompter.Ssms
             {
                 Log.Write("The editor's completion session is dismissed: the suggestion list of SQL Prompter opens.");
                 session.Dismiss();
+            }
+        }
+
+        /// <summary>The key that committed, for the log.</summary>
+        internal static string KeyName(char typedChar)
+        {
+            switch (typedChar)
+            {
+                case '\n':
+                case '\r': return "Enter";
+                case '\t': return "Tab";
+                case '\0': return "mouse";
+                case ' ': return "Space";
+                default: return "'" + typedChar + "'";
             }
         }
 
@@ -914,6 +930,9 @@ namespace SqlPrompter.Ssms
             ThreadHelper.ThrowIfNotOnUIThread();
             var span = suggestions.Span;
             Close();
+            // No editor's session may outlive the commit behind the text inserted now: it would replace it with its own item on the next Enter (#573).
+            DismissEditorSession();
+            Log.Write("The list of SQL Prompter commits '" + item.DisplayText + "' (" + KeyName(typedChar) + ").");
             var buffer = view.TextBuffer;
             var result = SqlCommitManager.Commit(view, span, buffer, item, typedChar);
             if (!result.IsHandled)
@@ -954,10 +973,13 @@ namespace SqlPrompter.Ssms
             texts.AddRange(ordered.Where(t => !texts.Contains(t, StringComparer.OrdinalIgnoreCase)));
             var span = suggestions.Span;
             Close();
+            DismissEditorSession();
             if (texts.Count == 0)
             {
                 return;
             }
+
+            Log.Write("The column picker inserts " + texts.Count + " column(s).");
 
             var text = FormattedList.Join(texts, options.Editor.LinePrefix, options.Editor);
             var buffer = view.TextBuffer;

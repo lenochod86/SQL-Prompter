@@ -58,6 +58,9 @@
 <h2>Show Dependencies</h2>
 <p>Takes the object at the caret and lists <b>Uses</b> (what the object references) and <b>Used by</b> (what references it), with the kind of each, from <code>sys.sql_expression_dependencies</code>. <kbd>Enter</kbd> opens the script of an object of the same database; for an object of another database the status bar says so.</p>
 
+<h2 id="invalid-objects">Find Invalid Objects</h2>
+<p>Checks the database of the window in the background (read-only; nothing is recompiled or refreshed) and lists the procedures, views, functions, triggers and synonyms that refer to something that does not exist: an object that is missing (from the unresolved references of <code>sys.sql_expression_dependencies</code>; CTE names, table aliases and temporary tables are not counted), a column that is gone (the module no longer binds), or the missing target of a synonym. References to a linked server or to a database you cannot open are not checked. The status bar shows the progress. In the list, <kbd>Enter</kbd> opens the script of an object; the first two items open the scripts of all invalid objects as <code>ALTER</code> in one new window, or copy the list (object, kind, what is missing) to the clipboard.</p>
+
 <h2>Go To Definition and Object Explorer</h2>
 <ul>
   <li><b>Go To Definition</b> (<kbd>F12</kbd>) reads the dotted name around the caret (up to three parts), resolves an alias, or a table name used as a column qualifier, to its table and opens the script of the object in a new window: a table as <code>CREATE TABLE</code>, a view, function, procedure or trigger as <code>CREATE OR ALTER</code>. Names on a linked server are not followed. The new tab is not marked as modified: closing it unchanged does not ask to save (the same for the tabs that hold a generated text: a statement preview, an insert script of grid rows, the summary of a script); as soon as you type, it is modified as usual.</li>

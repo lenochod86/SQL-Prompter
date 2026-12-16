@@ -28,5 +28,21 @@ namespace SqlPrompter.Tests
         {
             Assert.False(EnterCommitRule.EditorSessionShouldCommit(ownListOpen: false, sessionDismissed: dismissed, hardSelection: hard, suggestionItemSelected: suggestionItem, hasSelectedItem: hasItem));
         }
+
+        [Fact]
+        public void ASessionWhoseListIsNoLongerShownIsStale()
+        {
+            // #573: the item was inserted, the popup closed, but the session stayed alive; the next Enter replaced the inserted text with its first item.
+            Assert.True(EnterCommitRule.IsStaleSession(sessionDismissed: false, listWasShown: true, listShownNow: false));
+        }
+
+        [Theory]
+        [InlineData(false, true, true)]
+        [InlineData(false, false, false)]
+        [InlineData(true, true, false)]
+        public void ASessionIsNotStaleWhenItsListIsShownNotYetShownOrItIsDismissed(bool dismissed, bool wasShown, bool shownNow)
+        {
+            Assert.False(EnterCommitRule.IsStaleSession(dismissed, wasShown, shownNow));
+        }
     }
 }
