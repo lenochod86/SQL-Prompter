@@ -23,6 +23,8 @@ namespace SqlPrompter.Core.Analysis
             Performance(ctx);
             ScriptRules(ctx);
             Style(ctx);
+            ExecCalls(ctx);
+            AdditionalRules(ctx);
         }
 
         private static readonly HashSet<string> NotAColumnNameStarters = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
