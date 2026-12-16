@@ -13,7 +13,7 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 66)]
+    [ProvideMenuResource("Menus.ctmenu", 67)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
@@ -86,6 +86,8 @@ namespace SqlPrompter.Ssms
         public const int CategoryNextId = 0x0146;
         public const int ClearCachedMetadataId = 0x0147;
         public const int GoToTabId = 0x0148;
+        public const int WordPartLeftExtendId = 0x0149;
+        public const int WordPartRightExtendId = 0x014A;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
@@ -143,6 +145,8 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, ShowSuggestionsId, SqlPrompter.Core.Editing.MenuCommandKind.ShowSuggestions, () => ShowSuggestions());
                 commands.AddCommand(new MenuCommand((s, e) => PickerKey(left: true), new CommandID(CommandSet, PickerLeftId)));
                 commands.AddCommand(new MenuCommand((s, e) => PickerKey(left: false), new CommandID(CommandSet, PickerRightId)));
+                commands.AddCommand(new MenuCommand((s, e) => ExtendByWordPart(left: true), new CommandID(CommandSet, WordPartLeftExtendId)));
+                commands.AddCommand(new MenuCommand((s, e) => ExtendByWordPart(left: false), new CommandID(CommandSet, WordPartRightExtendId)));
                 commands.AddCommand(new MenuCommand((s, e) => CategoryKey(-1), new CommandID(CommandSet, CategoryPreviousId)));
                 commands.AddCommand(new MenuCommand((s, e) => CategoryKey(1), new CommandID(CommandSet, CategoryNextId)));
                 MenuState.Add(commands, CommandSet, SurroundWithSnippetId, SqlPrompter.Core.Editing.MenuCommandKind.SurroundWithSnippet, () => SurroundSelection());
@@ -764,6 +768,11 @@ namespace SqlPrompter.Ssms
                     }
                 }
 
+                if (MoveByWordPart(left, extend: false))
+                {
+                    return;
+                }
+
                 if (SsmsCompatibility.Has(SqlPrompter.Core.Compatibility.SsmsFeature.WordKeys))
                 {
                     var dte = (EnvDTE.DTE)GetGlobalService(typeof(EnvDTE.DTE));
@@ -776,6 +785,61 @@ namespace SqlPrompter.Ssms
             }
         }
 
+
+        /// <summary>Ctrl+Shift+Left / Ctrl+Shift+Right (#597): extend the selection by a part of a CamelCase name, else by a word as before.</summary>
+        private void ExtendByWordPart(bool left)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                if (MoveByWordPart(left, extend: true))
+                {
+                    return;
+                }
+
+                var dte = (EnvDTE.DTE)GetGlobalService(typeof(EnvDTE.DTE));
+                dte.ExecuteCommand(left ? "Edit.WordPreviousExtend" : "Edit.WordNextExtend");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Extending the selection by a word failed", ex);
+            }
+        }
+
+        /// <summary>Moves the caret to the next or previous part of the name at the caret when the option is on (#597); false when it does not apply.</summary>
+        private static bool MoveByWordPart(bool left, bool extend)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!SettingsService.Current.Behavior.CamelCaseWordMoves || !(ActiveEditor.GetView() is Microsoft.VisualStudio.Text.Editor.IWpfTextView view))
+            {
+                return false;
+            }
+
+            var caret = view.Caret.Position.BufferPosition;
+            var line = caret.GetContainingLine();
+            var column = caret.Position - line.Start.Position;
+            var text = line.GetText();
+            var target = left ? SqlPrompter.Core.Editing.WordParts.Previous(text, column) : SqlPrompter.Core.Editing.WordParts.Next(text, column);
+            if (target == null)
+            {
+                return false;
+            }
+
+            var point = new Microsoft.VisualStudio.Text.SnapshotPoint(caret.Snapshot, line.Start.Position + target.Value);
+            if (extend)
+            {
+                var anchor = view.Selection.IsEmpty ? new Microsoft.VisualStudio.Text.VirtualSnapshotPoint(caret) : view.Selection.AnchorPoint;
+                view.Selection.Select(anchor, new Microsoft.VisualStudio.Text.VirtualSnapshotPoint(point));
+            }
+            else
+            {
+                view.Selection.Clear();
+            }
+
+            view.Caret.MoveTo(point);
+            view.Caret.EnsureVisible();
+            return true;
+        }
 
         /// <summary>
         /// Ctrl+Up / Ctrl+Down: the previous or the next category of the shown suggestion list (#588). Where no list with categories is shown the command

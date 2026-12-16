@@ -35,6 +35,9 @@ namespace SqlPrompter.Ssms
                 Set(dte, "SQLPrompter.ShowSuggestions", "SQL Query Editor::Ctrl+Space");
                 Set(dte, "SQLPrompter.PickerLeft", "SQL Query Editor::Ctrl+Left Arrow");
                 Set(dte, "SQLPrompter.PickerRight", "SQL Query Editor::Ctrl+Right Arrow");
+                // Ctrl+Shift+Left/Right is Edit.WordPreviousExtend/WordNextExtend; our commands run those unless a part of a CamelCase name applies (#597).
+                SetOverwriting(dte, "SQLPrompter.WordPartLeftExtend", "SQL Query Editor::Ctrl+Shift+Left Arrow");
+                SetOverwriting(dte, "SQLPrompter.WordPartRightExtend", "SQL Query Editor::Ctrl+Shift+Right Arrow");
                 Set(dte, "SQLPrompter.PreviousSuggestionCategory", "SQL Query Editor::Ctrl+Up Arrow");
                 Set(dte, "SQLPrompter.NextSuggestionCategory", "SQL Query Editor::Ctrl+Down Arrow");
                 Set(dte, "SQLPrompter.FormatDocument", "SQL Query Editor::Ctrl+K, Y");

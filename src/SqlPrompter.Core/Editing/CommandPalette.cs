@@ -104,6 +104,7 @@ namespace SqlPrompter.Core.Editing
             new SettingSwitch("Warn about DELETE without WHERE", "Warnings", "Asks before such a script runs.", s => s.Behavior.WarnDeleteWithoutWhere, (s, v) => s.Behavior.WarnDeleteWithoutWhere = v),
             new SettingSwitch("Warn about UPDATE without WHERE", "Warnings", "Asks before such a script runs.", s => s.Behavior.WarnUpdateWithoutWhere, (s, v) => s.Behavior.WarnUpdateWithoutWhere = v),
             new SettingSwitch("Warn about an open transaction", "Warnings", "Asks before a script with BEGIN TRAN and no COMMIT runs.", s => s.Behavior.WarnOpenTransaction, (s, v) => s.Behavior.WarnOpenTransaction = v),
+            new SettingSwitch("Move by parts of CamelCase names", "Editor helpers", "Ctrl+Left and Ctrl+Right stop at Customer|Order|Id.", s => s.Behavior.CamelCaseWordMoves, (s, v) => s.Behavior.CamelCaseWordMoves = v),
             new SettingSwitch("Highlight matching names", "Editor helpers", "The other places of the name under the caret.", s => s.Behavior.HighlightMatches, (s, v) => s.Behavior.HighlightMatches = v),
             new SettingSwitch("Highlight matching keywords of a block", "Editor helpers", "BEGIN and END, CASE and END and more.", s => s.Behavior.HighlightBlockKeywords, (s, v) => s.Behavior.HighlightBlockKeywords = v),
             new SettingSwitch("Check for a new version", "Updates", "Once a day, asks GitHub for the latest release.", s => s.Updates.CheckForUpdates, (s, v) => s.Updates.CheckForUpdates = v),

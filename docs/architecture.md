@@ -359,6 +359,10 @@ Verified in SSMS 22: Ctrl+Space after `WHERE ty` and `AS a ij` and after `WHERE 
 - The schema check uses the database of the connection, not `DB_NAME()` of the snapshot. A change of the filter (its fingerprint) drops every cache; **SQL Prompter > Clear Cached Metadata** (cmd 0x0147) does the same on demand.
 - Verified in SSMS 22 (0.200.171): All except these with `SqlPrompterTest_Other` / `Archive` hides the schema `Archive` after `SqlPrompterTest_Other.`; `SqlPrompterTest_Sh*` without a schema loads nothing for `SqlPrompterTest_Shop` (no load in the log) while its name is still offered; linked servers off removes `MSSQL_TEST` from the list; Clear Cached Metadata logs "Cached metadata cleared" and the next use reloads. The page was checked in the dark and the light theme.
 
+### Moving by parts of names (#597)
+
+Verified in SSMS 22.11 (0.200.177): Ctrl+Left/Right stay bound to our PickerLeft/PickerRight (column picker), which now try a part of a CamelCase name before falling back to Edit.WordPrevious/WordNext. Ctrl+Shift+Left/Right are bound once (marker file) to the hidden commands WordPartLeftExtend/WordPartRightExtend, which fall back to Edit.WordPreviousExtend/WordNextExtend. With the option off, both keys move and select by words exactly as before.
+
 ### The SSMS IntelliSense cache (#596)
 
 Verified in SSMS 22.11 (0.200.176): after `CREATE TABLE dbo.NewT596` ran, our refresh after DDL ran `Edit.RefreshLocalCache` (log: "SSMS IntelliSense cache refreshed.") and `SELECT id FROM dbo.NewT596` pasted afterwards showed no red squiggle of SSMS. The option `behavior.refreshSsmsIntelliSense` (on by default) turns this off; it covers Refresh Metadata and the refresh after objects changed.

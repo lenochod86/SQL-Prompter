@@ -321,6 +321,8 @@ namespace SqlPrompter.Ssms
             editor.Heading("Other helpers");
             editor.Check("Quick actions on a tap of Ctrl", "Pressing and releasing the Ctrl key on its own opens a popup at the left of the editor with the actions of the SQL Prompter menu and the snippets that fit (type to filter, Enter runs, Esc closes). Ctrl together with another key or the mouse does not open it.",
                 () => work.Behavior.QuickActionsOnCtrl, v => work.Behavior.QuickActionsOnCtrl = v);
+            editor.Check("Move by parts of CamelCase names", "Ctrl+Left and Ctrl+Right stop at the parts of a CamelCase or snake_case name (Customer|Order|Id, order_|line_|id); with Shift they extend the selection by a part. At the start or the end of a name they move by words as before. Not in the suggestion list, where they switch the column picker.",
+                () => work.Behavior.CamelCaseWordMoves, v => work.Behavior.CamelCaseWordMoves = v);
             editor.Check("Highlight matching names", "Highlights the other places of the script where the name under the caret appears (compared by name, ignoring case and brackets).",
                 () => work.Behavior.HighlightMatches, v => work.Behavior.HighlightMatches = v);
             editor.Check("Highlight matching keywords of a block", "Highlights the keywords that belong together with the keyword at the caret: BEGIN and END, BEGIN TRY / END TRY with BEGIN CATCH / END CATCH, BEGIN TRAN with COMMIT or ROLLBACK, CASE with WHEN, THEN, ELSE and END, IF with ELSE, WHILE with its block. Nothing is highlighted across a GO line or in unbalanced code.",

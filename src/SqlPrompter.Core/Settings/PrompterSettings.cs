@@ -260,6 +260,10 @@ namespace SqlPrompter.Core.Settings
         [DataMember(Name = "refreshSsmsIntelliSense")]
         public bool RefreshSsmsIntelliSense { get; set; }
 
+        /// <summary>Ctrl+Left and Ctrl+Right (with Shift: extend the selection) stop at the parts of a CamelCase or snake_case name (#597).</summary>
+        [DataMember(Name = "camelCaseWordMoves")]
+        public bool CamelCaseWordMoves { get; set; }
+
         /// <summary>A tooltip over a name says what it is (alias, table, column, variable, function, procedure).</summary>
         [DataMember(Name = "showHover")]
         public bool ShowHover { get; set; }

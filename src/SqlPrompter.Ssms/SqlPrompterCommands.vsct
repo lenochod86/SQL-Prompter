@@ -191,6 +191,20 @@
           <ButtonText>Picker Left</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidWordPartLeftExtend" priority="0x00F3" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Word Part Left Extend</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidWordPartRightExtend" priority="0x00F4" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Word Part Right Extend</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidPickerRight" priority="0x00F2" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
         <CommandFlag>CommandWellOnly</CommandFlag>
@@ -578,6 +592,8 @@
       <IDSymbol name="cmdidCategoryNext" value="0x0146" />
       <IDSymbol name="cmdidClearCachedMetadata" value="0x0147" />
       <IDSymbol name="cmdidGoToTab" value="0x0148" />
+      <IDSymbol name="cmdidWordPartLeftExtend" value="0x0149" />
+      <IDSymbol name="cmdidWordPartRightExtend" value="0x014A" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />
