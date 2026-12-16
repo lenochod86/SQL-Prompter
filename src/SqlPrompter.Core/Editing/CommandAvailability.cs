@@ -43,6 +43,7 @@ namespace SqlPrompter.Core.Editing
         CopyGridAsInList,
         RenameSymbol,
         InlineExec,
+        InsertToUpdate,
     }
 
     /// <summary>What a command needs. A command needs all the flags it has.</summary>
@@ -144,6 +145,7 @@ namespace SqlPrompter.Core.Editing
             [MenuCommandKind.GoToDefinition] = CommandNeeds.Editor,
             [MenuCommandKind.RenameSymbol] = CommandNeeds.Editor,
             [MenuCommandKind.InlineExec] = CommandNeeds.Editor,
+            [MenuCommandKind.InsertToUpdate] = CommandNeeds.Editor,
 
             // A selection as well.
             [MenuCommandKind.UnformatSelection] = CommandNeeds.Editor | CommandNeeds.Selection,

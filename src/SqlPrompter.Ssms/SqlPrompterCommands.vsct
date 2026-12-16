@@ -391,6 +391,12 @@
           <ButtonText>Inline EXEC</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidInsertToUpdate" priority="0x00D2" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
+        <Strings>
+          <ButtonText>INSERT To UPDATE</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidQualifyNames" priority="0x00E0" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
         <Strings>
@@ -506,6 +512,7 @@
       <IDSymbol name="cmdidQualifyNames" value="0x0117" />
       <IDSymbol name="cmdidRenameSymbol" value="0x013D" />
       <IDSymbol name="cmdidInlineExec" value="0x013E" />
+      <IDSymbol name="cmdidInsertToUpdate" value="0x013F" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />

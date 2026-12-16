@@ -13,7 +13,7 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 58)]
+    [ProvideMenuResource("Menus.ctmenu", 59)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
@@ -74,6 +74,7 @@ namespace SqlPrompter.Ssms
         public const int CopyGridAsMarkdownId = 0x012B;
         public const int RenameSymbolId = 0x013D;
         public const int InlineExecId = 0x013E;
+        public const int InsertToUpdateId = 0x013F;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
@@ -147,6 +148,7 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, RemoveAsId, SqlPrompter.Core.Editing.MenuCommandKind.RemoveAs, () => RefactorCommands.Run(ActiveEditor.GetView(), SqlPrompter.Core.Editing.AliasRefactorings.RemoveAs, "AS removed from aliases"));
                 MenuState.Add(commands, CommandSet, RenameSymbolId, SqlPrompter.Core.Editing.MenuCommandKind.RenameSymbol, () => RenameSymbol.Run(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, InlineExecId, SqlPrompter.Core.Editing.MenuCommandKind.InlineExec, () => InlineExec.Run(ActiveEditor.GetView()));
+                MenuState.Add(commands, CommandSet, InsertToUpdateId, SqlPrompter.Core.Editing.MenuCommandKind.InsertToUpdate, () => RefactorCommands.InsertToUpdate(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, ScriptSummaryId, SqlPrompter.Core.Editing.MenuCommandKind.ScriptSummary, () => RefactorCommands.ShowSummary(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatement, () => RunStatement.Run(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementsUpToCaretId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatementsUpToCaret, () => RunStatement.RunUpToCaret(ActiveEditor.GetView()));

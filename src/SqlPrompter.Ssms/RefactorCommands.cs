@@ -130,6 +130,41 @@ namespace SqlPrompter.Ssms
             }
         }
 
+        /// <summary>Turns the INSERT ... VALUES at the caret (or every one in the selection) into UPDATE statements by the primary key (#581).</summary>
+        public static void InsertToUpdate(ITextView view)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (view == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var snapshot = view.TextBuffer.CurrentSnapshot;
+                var start = view.Selection.IsEmpty ? view.Caret.Position.BufferPosition.Position : view.Selection.StreamSelectionSpan.Start.Position.Position;
+                var end = view.Selection.IsEmpty ? start : view.Selection.StreamSelectionSpan.End.Position.Position;
+                var metadata = MetadataService.Current?.CacheForActiveWindow(out _, SqlBatch.FindUsedDatabase(snapshot, start))?.Current;
+                var original = snapshot.GetText();
+                var formatting = SettingsService.Current.Formatting;
+                var changed = SqlPrompter.Core.Editing.InsertToUpdate.Convert(
+                    original, start, end, metadata, statement => SqlPrompter.Core.Formatting.SqlFormatter.Format(statement, formatting, "\r\n").Text, out var count, out var reason);
+                if (changed == original)
+                {
+                    SetStatus("SQL Prompter: " + reason);
+                    return;
+                }
+
+                ReplaceDifference(view, 0, original, changed);
+                SetStatus("SQL Prompter: " + count + " UPDATE statement" + (count == 1 ? string.Empty : "s") + " written" + (metadata == null ? " (the metadata is not loaded, so the keys are not known)." : "."));
+                Log.Write("Refactoring: INSERT to UPDATE wrote " + count + " statements.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("INSERT to UPDATE failed", ex);
+            }
+        }
+
         /// <summary>Describes the selection (or the whole script) in a new query window of the same connection, as a comment.</summary>
         public static void ShowSummary(ITextView view)
         {
