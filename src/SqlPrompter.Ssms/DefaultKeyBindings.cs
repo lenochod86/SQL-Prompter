@@ -37,6 +37,7 @@ namespace SqlPrompter.Ssms
                 Set(dte, "SQLPrompter.PickerRight", "SQL Query Editor::Ctrl+Right Arrow");
                 Set(dte, "SQLPrompter.FormatDocument", "SQL Query Editor::Ctrl+K, Y");
                 Set(dte, "SQLPrompter.RenameSymbol", "SQL Query Editor::F2");
+                Set(dte, "SQLPrompter.RunBatchAtCaret", "SQL Query Editor::Alt+Shift+F5");
                 // Ctrl+Shift+T is Go To File in SSMS; the first of these that nothing uses becomes the key.
                 Set(dte, "SQLPrompter.ReopenClosedQueryTab", "Global::Ctrl+Shift+T", "Global::Ctrl+Alt+T", "Global::Ctrl+Shift+Alt+T");
             }

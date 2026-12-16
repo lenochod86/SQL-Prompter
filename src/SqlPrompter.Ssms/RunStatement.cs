@@ -9,7 +9,7 @@ namespace SqlPrompter.Ssms
 {
     /// <summary>
     /// Shift+F5: runs only the statement at the caret; Ctrl+Shift+F5: runs everything from the start of the script to the end of the statement at the caret
-    /// (#420). The span is selected, <c>Query.Execute</c> (which runs the selection) is called and the selection or the caret is put back. A selection the user
+    /// (#420); Alt+Shift+F5: runs the batch (between GO lines) at the caret (#584). The span is selected, <c>Query.Execute</c> (which runs the selection) is called and the selection or the caret is put back. A selection the user
     /// made is run as it is, like F5 does. The executed text is marked for a moment (<see cref="RunHighlighter"/>).
     /// </summary>
     internal static class RunStatement
@@ -24,6 +24,12 @@ namespace SqlPrompter.Ssms
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             Run(view, StatementLocator.FindUpTo, "the statements up to the caret");
+        }
+
+        public static void RunBatch(ITextView view)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            Run(view, BatchLocator.FindToRun, "the batch at the caret");
         }
 
         private static void Run(ITextView view, Func<string, int, StatementRange> locate, string what)
@@ -48,7 +54,7 @@ namespace SqlPrompter.Ssms
                 var range = locate(snapshot.GetText(), caret.Position);
                 if (range == null)
                 {
-                    SetStatus("SQL Prompter: no statement " + (what.Contains("up to") ? "before" : "at") + " the caret.");
+                    SetStatus(what.Contains("batch") ? "SQL Prompter: the batch at the caret is empty." : "SQL Prompter: no statement " + (what.Contains("up to") ? "before" : "at") + " the caret.");
                     return;
                 }
 

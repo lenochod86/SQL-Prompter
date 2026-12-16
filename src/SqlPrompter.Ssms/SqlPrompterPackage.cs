@@ -13,7 +13,7 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 61)]
+    [ProvideMenuResource("Menus.ctmenu", 62)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
@@ -78,6 +78,7 @@ namespace SqlPrompter.Ssms
         public const int FindInvalidObjectsId = 0x0140;
         public const int AddBracketsId = 0x0141;
         public const int ApplyCasingId = 0x0142;
+        public const int RunBatchAtCaretId = 0x0143;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
@@ -158,6 +159,7 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, ScriptSummaryId, SqlPrompter.Core.Editing.MenuCommandKind.ScriptSummary, () => RefactorCommands.ShowSummary(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatement, () => RunStatement.Run(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementsUpToCaretId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatementsUpToCaret, () => RunStatement.RunUpToCaret(ActiveEditor.GetView()));
+                MenuState.Add(commands, CommandSet, RunBatchAtCaretId, SqlPrompter.Core.Editing.MenuCommandKind.RunBatchAtCaret, () => RunStatement.RunBatch(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, ParameterInfoId, SqlPrompter.Core.Editing.MenuCommandKind.ParameterInfo, () => { if (ActiveEditor.GetView() is Microsoft.VisualStudio.Text.Editor.IWpfTextView view) { ParameterInfoPopup.Show(view); } });
             }
 

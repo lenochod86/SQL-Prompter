@@ -222,6 +222,12 @@
           <ButtonText>Run Statements Up To Caret</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidRunBatchAtCaret" priority="0x0103" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <Strings>
+          <ButtonText>Run Batch At Caret</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidQueryHistoryToolbar" priority="0x0100" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="ToolbarGroup" />
         <Icon guid="ImageCatalogGuid" id="History" />
@@ -534,6 +540,7 @@
       <IDSymbol name="cmdidFindInvalidObjects" value="0x0140" />
       <IDSymbol name="cmdidAddBrackets" value="0x0141" />
       <IDSymbol name="cmdidApplyCasing" value="0x0142" />
+      <IDSymbol name="cmdidRunBatchAtCaret" value="0x0143" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />

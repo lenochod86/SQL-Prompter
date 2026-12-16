@@ -32,6 +32,7 @@
   <tr><th style="width:290px">Command</th><th>What it runs</th></tr>
   <tr><td>Run Statement At Caret <kbd>Shift</kbd>+<kbd>F5</kbd></td><td>The statement the caret is in, from its first to its last token (a trailing semicolon included). Statements are separated as in completion, and by <code>GO</code>. An existing selection is run as it is, like <kbd>F5</kbd>.</td></tr>
   <tr><td>Run Statements Up To Caret <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F5</kbd></td><td>From the start of the script (earlier batches included) to the end of the statement at the caret. A caret between statements, after the last one or on a <code>GO</code> line runs through the last statement before it. With nothing before the caret, the status bar says so.</td></tr>
+<tr><td>Run Batch At Caret <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F5</kbd></td><td>The batch at the caret: the text between the <code>GO</code> lines around it, without them. A caret on a <code>GO</code> line runs the batch above it; a <code>GO</code> in a string or a comment is no separator. A <code>GO</code> count is not repeated: the batch runs once. With an empty batch, the status bar says so.</td></tr>
 </table>
 <p>Both run through the normal <b>Execute</b>, so the <a href="coloring.html">confirmations</a> and the query history apply.</p>
 

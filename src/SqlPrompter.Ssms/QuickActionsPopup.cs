@@ -467,6 +467,7 @@ namespace SqlPrompter.Ssms
                 case QuickActionCatalog.RenameSymbol: RenameSymbol.Run(view); break;
                 case QuickActionCatalog.InlineExec: InlineExec.Run(view); break;
                 case QuickActionCatalog.InsertToUpdate: RefactorCommands.InsertToUpdate(view); break;
+                case QuickActionCatalog.RunBatch: RunStatement.RunBatch(view); break;
                 case QuickActionCatalog.AddBrackets: RefactorCommands.Run(view, IdentifierRefactorings.AddBrackets, "square brackets added"); break;
                 case QuickActionCatalog.ApplyCasing: RefactorCommands.Run(view, text => IdentifierRefactorings.ApplyCasing(text, SettingsService.Current.Formatting), "casing applied"); break;
                 case QuickActionCatalog.AddCommas: LineCommands.Run(view, LineTools.AddCommas, "commas"); break;

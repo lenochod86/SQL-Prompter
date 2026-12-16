@@ -8,6 +8,7 @@ namespace SqlPrompter.Core.Editing
     {
         RunStatement,
         RunStatementsUpToCaret,
+        RunBatchAtCaret,
         DryRun,
         PreviewAsSelect,
         FormatDocument,
@@ -129,6 +130,7 @@ namespace SqlPrompter.Core.Editing
             // The editor: the commands that read or change the script.
             [MenuCommandKind.RunStatement] = CommandNeeds.Editor,
             [MenuCommandKind.RunStatementsUpToCaret] = CommandNeeds.Editor,
+            [MenuCommandKind.RunBatchAtCaret] = CommandNeeds.Editor,
             [MenuCommandKind.DryRun] = CommandNeeds.Editor,
             [MenuCommandKind.PreviewAsSelect] = CommandNeeds.Editor,
             [MenuCommandKind.FormatDocument] = CommandNeeds.Editor,
