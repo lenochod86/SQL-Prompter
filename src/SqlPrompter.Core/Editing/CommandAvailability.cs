@@ -41,6 +41,7 @@ namespace SqlPrompter.Core.Editing
         OpenGridInExcel,
         CopyGridAs,
         CopyGridAsInList,
+        RenameSymbol,
     }
 
     /// <summary>What a command needs. A command needs all the flags it has.</summary>
@@ -140,6 +141,7 @@ namespace SqlPrompter.Core.Editing
             [MenuCommandKind.ParameterInfo] = CommandNeeds.Editor,
             [MenuCommandKind.ShowSuggestions] = CommandNeeds.Editor,
             [MenuCommandKind.GoToDefinition] = CommandNeeds.Editor,
+            [MenuCommandKind.RenameSymbol] = CommandNeeds.Editor,
 
             // A selection as well.
             [MenuCommandKind.UnformatSelection] = CommandNeeds.Editor | CommandNeeds.Selection,

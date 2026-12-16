@@ -62,6 +62,7 @@
 <p>These commands rewrite the whole script (or the selection, where it makes sense); each is one undo step. They are in <b>SQL Prompter &gt; Refactor</b> and in the <a href="quick-actions.html">quick actions</a> popup.</p>
 <table>
   <tr><th style="width:290px">Command</th><th>What it does</th></tr>
+  <tr><td>Rename Symbol (<kbd>F2</kbd>)</td><td>Renames the name at the caret everywhere in its scope, in one undo step: a variable or parameter in its batch (up to <code>GO</code>), a table alias in its query (a subquery that defines the same alias keeps its own), a CTE in its statement, a temporary table, a named transaction and an SQLCMD variable (<code>$(Name)</code> and <code>:setvar</code>) in the whole script. Strings and comments stay unchanged (SQLCMD variables are replaced in strings too, as SQLCMD does). A missing <code>@</code> or <code>#</code> is added, a name that needs them gets brackets, and a name already used in the scope is refused. Database objects and columns are not renamed.</td></tr>
   <tr><td>Qualify Object Names</td><td>Adds the schema to single-part names (<a href="aliases-joins.html#aliases">details</a>).</td></tr>
   <tr><td>Expand All Select Stars</td><td>Replaces every <code>*</code> with the columns.</td></tr>
   <tr><td>Remove Square Brackets</td><td>Removes the brackets that are not needed.</td></tr>
