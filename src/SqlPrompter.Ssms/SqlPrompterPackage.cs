@@ -13,7 +13,7 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 60)]
+    [ProvideMenuResource("Menus.ctmenu", 61)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
@@ -76,6 +76,8 @@ namespace SqlPrompter.Ssms
         public const int InlineExecId = 0x013E;
         public const int InsertToUpdateId = 0x013F;
         public const int FindInvalidObjectsId = 0x0140;
+        public const int AddBracketsId = 0x0141;
+        public const int ApplyCasingId = 0x0142;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
@@ -151,6 +153,8 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, InlineExecId, SqlPrompter.Core.Editing.MenuCommandKind.InlineExec, () => InlineExec.Run(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, InsertToUpdateId, SqlPrompter.Core.Editing.MenuCommandKind.InsertToUpdate, () => RefactorCommands.InsertToUpdate(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, FindInvalidObjectsId, SqlPrompter.Core.Editing.MenuCommandKind.FindInvalidObjects, () => FindInvalidObjects.Run(ActiveEditor.GetView()));
+                MenuState.Add(commands, CommandSet, AddBracketsId, SqlPrompter.Core.Editing.MenuCommandKind.AddBrackets, () => RefactorCommands.Run(ActiveEditor.GetView(), SqlPrompter.Core.Editing.IdentifierRefactorings.AddBrackets, "square brackets added"));
+                MenuState.Add(commands, CommandSet, ApplyCasingId, SqlPrompter.Core.Editing.MenuCommandKind.ApplyCasing, () => RefactorCommands.Run(ActiveEditor.GetView(), text => SqlPrompter.Core.Editing.IdentifierRefactorings.ApplyCasing(text, SettingsService.Current.Formatting), "casing applied"));
                 MenuState.Add(commands, CommandSet, ScriptSummaryId, SqlPrompter.Core.Editing.MenuCommandKind.ScriptSummary, () => RefactorCommands.ShowSummary(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatement, () => RunStatement.Run(ActiveEditor.GetView()));
                 MenuState.Add(commands, CommandSet, RunStatementsUpToCaretId, SqlPrompter.Core.Editing.MenuCommandKind.RunStatementsUpToCaret, () => RunStatement.RunUpToCaret(ActiveEditor.GetView()));

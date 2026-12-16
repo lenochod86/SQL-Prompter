@@ -415,6 +415,18 @@
           <ButtonText>Expand All Select Stars</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidAddBrackets" priority="0x00FF" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
+        <Strings>
+          <ButtonText>Add Square Brackets</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidApplyCasing" priority="0x0101" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
+        <Strings>
+          <ButtonText>Apply Casing</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidRemoveBrackets" priority="0x0100" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="RefactoringGroup" />
         <Strings>
@@ -520,6 +532,8 @@
       <IDSymbol name="cmdidInlineExec" value="0x013E" />
       <IDSymbol name="cmdidInsertToUpdate" value="0x013F" />
       <IDSymbol name="cmdidFindInvalidObjects" value="0x0140" />
+      <IDSymbol name="cmdidAddBrackets" value="0x0141" />
+      <IDSymbol name="cmdidApplyCasing" value="0x0142" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />

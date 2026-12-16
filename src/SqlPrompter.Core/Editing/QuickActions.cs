@@ -44,6 +44,8 @@ namespace SqlPrompter.Core.Editing
         public const string RenameSymbol = "renameSymbol";
         public const string InlineExec = "inlineExec";
         public const string InsertToUpdate = "insertToUpdate";
+        public const string AddBrackets = "addBrackets";
+        public const string ApplyCasing = "applyCasing";
 
         /// <summary>The actions for the selection, or for the whole script when nothing is selected.</summary>
         public static IReadOnlyList<QuickAction> Actions(bool hasSelection)
@@ -55,6 +57,8 @@ namespace SqlPrompter.Core.Editing
                 new QuickAction(RenameSymbol, "Rename Symbol", "Renames the variable, alias, temporary table, CTE or SQLCMD variable at the caret wherever it is in scope in the script (F2)."),
                 new QuickAction(InlineExec, "Inline EXEC", "Replaces the EXEC at the caret with the body of the procedure, or a scalar function call with its expression, in the script."),
                 new QuickAction(InsertToUpdate, "INSERT To UPDATE", "Turns the INSERT ... VALUES at the caret into UPDATE statements by the primary key, in the script."),
+                new QuickAction(AddBrackets, "Add Square Brackets", "Puts every identifier of the script (or the selection) in square brackets."),
+                new QuickAction(ApplyCasing, "Apply Casing", "Gives the keywords, functions and data types of the script (or the selection) the case of the formatting style, without reformatting."),
                 new QuickAction(QualifyNames, "Qualify Object Names", "Adds the schema to tables and views in " + scope + "."),
                 new QuickAction(ExpandStars, "Expand All Select Stars", "Replaces every * in " + scope + " with the column list."),
                 new QuickAction(RemoveBrackets, "Remove Square Brackets", "Removes brackets that are not needed in " + scope + "."),

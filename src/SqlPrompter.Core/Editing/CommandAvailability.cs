@@ -45,6 +45,8 @@ namespace SqlPrompter.Core.Editing
         InlineExec,
         InsertToUpdate,
         FindInvalidObjects,
+        AddBrackets,
+        ApplyCasing,
     }
 
     /// <summary>What a command needs. A command needs all the flags it has.</summary>
@@ -148,6 +150,8 @@ namespace SqlPrompter.Core.Editing
             [MenuCommandKind.InlineExec] = CommandNeeds.Editor,
             [MenuCommandKind.InsertToUpdate] = CommandNeeds.Editor,
             [MenuCommandKind.FindInvalidObjects] = CommandNeeds.Editor | CommandNeeds.Connection,
+            [MenuCommandKind.AddBrackets] = CommandNeeds.Editor,
+            [MenuCommandKind.ApplyCasing] = CommandNeeds.Editor,
 
             // A selection as well.
             [MenuCommandKind.UnformatSelection] = CommandNeeds.Editor | CommandNeeds.Selection,
