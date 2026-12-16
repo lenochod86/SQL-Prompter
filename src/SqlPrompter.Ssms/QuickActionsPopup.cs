@@ -472,6 +472,12 @@ namespace SqlPrompter.Ssms
                 }));
             }
 
+            result.Add(new Entry("Go To Tab...", "Switches to an open query tab found by its name, server, database or text.", () =>
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                SqlPrompterPackage.GoToTab();
+            }));
+
             var settings = SettingsService.Current;
             foreach (var option in CommandPalette.Switches)
             {

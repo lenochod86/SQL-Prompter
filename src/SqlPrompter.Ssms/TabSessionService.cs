@@ -94,6 +94,35 @@ namespace SqlPrompter.Ssms
         }
 
         /// <summary>Brings the open window of the document to the front; false when there is none (it was closed meanwhile).</summary>
+        /// <summary>The open query tabs with their document name and description (#593), in the order of the tab strip.</summary>
+        public List<KeyValuePair<string, SavedTab>> OpenTabs()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var result = new List<KeyValuePair<string, SavedTab>>();
+            foreach (Document document in dte.Documents)
+            {
+                if (!IsQuery(document) || IsClosedWindow(document))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var saved = Describe(document, false);
+                    if (saved != null)
+                    {
+                        result.Add(new KeyValuePair<string, SavedTab>(document.FullName, saved));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("A tab could not be described for Go To Tab: " + document.FullName, ex);
+                }
+            }
+
+            return result;
+        }
+
         public bool ActivateDocument(string document)
         {
             ThreadHelper.ThrowIfNotOnUIThread();

@@ -13,7 +13,7 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 65)]
+    [ProvideMenuResource("Menus.ctmenu", 66)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
@@ -85,6 +85,7 @@ namespace SqlPrompter.Ssms
         public const int CategoryPreviousId = 0x0145;
         public const int CategoryNextId = 0x0146;
         public const int ClearCachedMetadataId = 0x0147;
+        public const int GoToTabId = 0x0148;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
@@ -130,6 +131,7 @@ namespace SqlPrompter.Ssms
             {
                 MenuState.Add(commands, CommandSet, RefreshMetadataId, SqlPrompter.Core.Editing.MenuCommandKind.RefreshMetadata, () => RefreshMetadata());
                 commands.AddCommand(new MenuCommand((s, e) => ClearCachedMetadata(), new CommandID(CommandSet, ClearCachedMetadataId)));
+                commands.AddCommand(new MenuCommand((s, e) => GoToTab(), new CommandID(CommandSet, GoToTabId)));
                 commands.AddCommand(new MenuCommand((s, e) => OpenLog(), new CommandID(CommandSet, OpenLogId)));
                 commands.AddCommand(new MenuCommand((s, e) => UpdateService.CheckNow(), new CommandID(CommandSet, CheckForUpdatesId)));
                 commands.AddCommand(new MenuCommand((s, e) => HelpLauncher.Open(), new CommandID(CommandSet, HelpId)));
@@ -217,6 +219,33 @@ namespace SqlPrompter.Ssms
         }
 
         /// <summary>Frees the memory of every loaded database and linked server (#590); they load again when used. Also a button on the settings page Connections.</summary>
+        /// <summary>Go To Tab (#593): the open query tabs in the quick actions popup; Enter activates one.</summary>
+        internal static void GoToTab()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var session = instance?.tabSession;
+            var view = ActiveEditor.GetLastView();
+            if (session == null || view == null)
+            {
+                RefreshNow.SetStatus("SQL Prompter: Go To Tab needs an open query window.");
+                return;
+            }
+
+            var items = session.OpenTabs().Select(t => Tuple.Create<string, string, Action>(SqlPrompter.Core.History.TabSwitcher.Title(t.Value, t.Key), SqlPrompter.Core.History.TabSwitcher.Description(t.Value), () =>
+            {
+                // After the popup has closed and given the focus back to its editor; activating at once loses to that focus.
+                _ = ThreadHelper.JoinableTaskFactory.StartOnIdle(() =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    if (!session.ActivateDocument(t.Key))
+                    {
+                        RefreshNow.SetStatus("SQL Prompter: the tab is no longer open.");
+                    }
+                });
+            })).ToList();
+            QuickActionsPopup.ShowItems(view, items, "Go to tab: type a part of the name, server, database or text; Enter switches, Esc closes");
+        }
+
         internal static void ClearCachedMetadata()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
