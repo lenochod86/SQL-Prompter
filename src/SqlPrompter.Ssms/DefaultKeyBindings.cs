@@ -35,6 +35,8 @@ namespace SqlPrompter.Ssms
                 Set(dte, "SQLPrompter.ShowSuggestions", "SQL Query Editor::Ctrl+Space");
                 Set(dte, "SQLPrompter.PickerLeft", "SQL Query Editor::Ctrl+Left Arrow");
                 Set(dte, "SQLPrompter.PickerRight", "SQL Query Editor::Ctrl+Right Arrow");
+                Set(dte, "SQLPrompter.PreviousSuggestionCategory", "SQL Query Editor::Ctrl+Up Arrow");
+                Set(dte, "SQLPrompter.NextSuggestionCategory", "SQL Query Editor::Ctrl+Down Arrow");
                 Set(dte, "SQLPrompter.FormatDocument", "SQL Query Editor::Ctrl+K, Y");
                 Set(dte, "SQLPrompter.RenameSymbol", "SQL Query Editor::F2");
                 Set(dte, "SQLPrompter.RunBatchAtCaret", "SQL Query Editor::Alt+Shift+F5");

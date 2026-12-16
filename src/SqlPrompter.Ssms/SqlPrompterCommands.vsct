@@ -192,6 +192,20 @@
           <ButtonText>Picker Right</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidCategoryPrevious" priority="0x00F3" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Previous Suggestion Category</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidSqlPrompterCmdSet" id="cmdidCategoryNext" priority="0x00F4" type="Button">
+        <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
+        <CommandFlag>CommandWellOnly</CommandFlag>
+        <Strings>
+          <ButtonText>Next Suggestion Category</ButtonText>
+        </Strings>
+      </Button>
       <Button guid="guidSqlPrompterCmdSet" id="cmdidShowSuggestions" priority="0x00F0" type="Button">
         <Parent guid="guidSqlPrompterCmdSet" id="NavigationGroup" />
         <Strings>
@@ -548,6 +562,8 @@
       <IDSymbol name="cmdidApplyCasing" value="0x0142" />
       <IDSymbol name="cmdidRunBatchAtCaret" value="0x0143" />
       <IDSymbol name="cmdidShowCodeIssues" value="0x0144" />
+      <IDSymbol name="cmdidCategoryPrevious" value="0x0145" />
+      <IDSymbol name="cmdidCategoryNext" value="0x0146" />
       <IDSymbol name="cmdidExpandStars" value="0x0116" />
       <IDSymbol name="cmdidRemoveBrackets" value="0x0113" />
       <IDSymbol name="cmdidInsertSemicolons" value="0x0114" />

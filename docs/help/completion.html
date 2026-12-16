@@ -68,6 +68,13 @@
 </ul>
 <p>Exact and prefix matches stay first and loose matches come last, so loose matching never pushes a normal match down. <b>Rank by usage</b> puts items you choose more often first inside their group; the counts are per database and local (<code>%APPDATA%\SqlPrompter\usage.json</code>). <em>Reset usage statistics</em> in the settings forgets them.</p>
 
+<h2 id="categories">Categories</h2>
+<p>When the list holds more than one kind of item, a row of buttons under it narrows the list to one category: <b>All</b>, Tables (also CTEs, temporary tables and table variables), Views, Columns, Functions, Procedures, Snippets and Other (keywords, schemas, variables, data types, databases ...). Only the categories that have items in the list get a button; the active one is highlighted. Click a button, or press <kbd>Ctrl</kbd>+<kbd>Down</kbd> / <kbd>Ctrl</kbd>+<kbd>Up</kbd> for the next or the previous category (round). Typing still filters inside the category. The list starts with All every time it opens.</p>
+<figure>
+  <img src="images/suggestion-categories.png" alt="The category buttons under the suggestion list" width="700">
+  <figcaption>After <code>FROM dbo.</code> the list offers All, Tables and Views.</figcaption>
+</figure>
+
 <h2>Keys in the list</h2>
 <table>
   <tr><th style="width:230px">Key</th><th>Action</th></tr>
@@ -76,6 +83,7 @@
   <tr><td><kbd>Up</kbd>, <kbd>Down</kbd>, <kbd>PgUp</kbd>, <kbd>PgDn</kbd></td><td>Move the selection. <kbd>Up</kbd> on the first item goes to the last and <kbd>Down</kbd> on the last to the first; <kbd>PgUp</kbd> and <kbd>PgDn</kbd> stop at the ends.</td></tr>
   <tr><td><kbd>Esc</kbd></td><td>Close the list.</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Left</kbd> / <kbd>Right</kbd></td><td>Switch to the column picker and back (below). Elsewhere these keys keep their normal meaning.</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Down</kbd> / <kbd>Up</kbd></td><td>The next or the previous <a href="#categories">category</a>. Elsewhere these keys scroll the editor by a line, as before.</td></tr>
 </table>
 <div class="note"><b>Soft selection.</b> Where you probably type a name of your own (the alias after a table that has none yet, a new name) the first item is selected only softly: <kbd>Tab</kbd> inserts it, <kbd>Enter</kbd> keeps what you typed and starts a new line. Moving the selection with <kbd>Up</kbd> or <kbd>Down</kbd> makes it a normal one. A word at the start of a line is never taken for an alias (it starts a new statement or clause), so there <kbd>Enter</kbd> inserts the selected item.</div>
 <p>Drag the triangle in the bottom-right corner of the list to resize it; the size is kept. The numbers are also in the settings (<em>Rows</em>, <em>Width</em>).</p>

@@ -13,7 +13,7 @@ namespace SqlPrompter.Ssms
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(PackageGuidString)]
     // The second parameter is the menu version. Bump it after every .vsct change, otherwise SSMS uses cached menus.
-    [ProvideMenuResource("Menus.ctmenu", 63)]
+    [ProvideMenuResource("Menus.ctmenu", 64)]
     [ProvideOptionPage(typeof(OptionsLauncherPage), "SQL Prompter", "General", 0, 0, true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideToolWindow(typeof(HistoryToolWindowPane), Style = VsDockStyle.MDI, Transient = true)]
@@ -82,6 +82,8 @@ namespace SqlPrompter.Ssms
         public const int ApplyCasingId = 0x0142;
         public const int RunBatchAtCaretId = 0x0143;
         public const int ShowCodeIssuesId = 0x0144;
+        public const int CategoryPreviousId = 0x0145;
+        public const int CategoryNextId = 0x0146;
 
         /// <summary>Kept so that its DTE events stay subscribed.</summary>
         private SchemaChangeWatcher schemaChangeWatcher;
@@ -137,6 +139,8 @@ namespace SqlPrompter.Ssms
                 MenuState.Add(commands, CommandSet, ShowSuggestionsId, SqlPrompter.Core.Editing.MenuCommandKind.ShowSuggestions, () => ShowSuggestions());
                 commands.AddCommand(new MenuCommand((s, e) => PickerKey(left: true), new CommandID(CommandSet, PickerLeftId)));
                 commands.AddCommand(new MenuCommand((s, e) => PickerKey(left: false), new CommandID(CommandSet, PickerRightId)));
+                commands.AddCommand(new MenuCommand((s, e) => CategoryKey(-1), new CommandID(CommandSet, CategoryPreviousId)));
+                commands.AddCommand(new MenuCommand((s, e) => CategoryKey(1), new CommandID(CommandSet, CategoryNextId)));
                 MenuState.Add(commands, CommandSet, SurroundWithSnippetId, SqlPrompter.Core.Editing.MenuCommandKind.SurroundWithSnippet, () => SurroundSelection());
                 MenuState.Add(commands, CommandSet, NewSnippetFromSelectionId, SqlPrompter.Core.Editing.MenuCommandKind.NewSnippetFromSelection, () => NewSnippetFromSelection());
                 commands.AddCommand(new MenuCommand((s, e) => ManageSnippets(), new CommandID(CommandSet, ManageSnippetsId)));
@@ -733,6 +737,30 @@ namespace SqlPrompter.Ssms
             }
         }
 
+
+        /// <summary>
+        /// Ctrl+Up / Ctrl+Down: the previous or the next category of the shown suggestion list (#588). Where no list with categories is shown the command
+        /// does what the key did before (Edit.ScrollLineUp, Edit.ScrollLineDown).
+        /// </summary>
+        private void CategoryKey(int step)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                if (ActiveEditor.GetView() is Microsoft.VisualStudio.Text.Editor.IWpfTextView view &&
+                    view.Properties.TryGetProperty(typeof(SqlCompletionPresenter), out SqlCompletionPresenter presenter) && presenter.CycleCategory(step))
+                {
+                    return;
+                }
+
+                var dte = (EnvDTE.DTE)GetGlobalService(typeof(EnvDTE.DTE));
+                dte.ExecuteCommand(step < 0 ? "Edit.ScrollLineUp" : "Edit.ScrollLineDown");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Switching the suggestion category failed", ex);
+            }
+        }
 
         private void OpenLog()
         {

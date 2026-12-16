@@ -36,15 +36,23 @@ namespace SqlPrompter.Ssms
         {
             var typed = session.ApplicableToSpan.GetText(data.Snapshot);
             var loose = SettingsService.Current.Behavior.LooseMatching;
-            var matches = ListOrdering.Filter(data.InitialSortedItemList, typed, i => i.FilterText, loose, SqlCompletionSource.StaysFirst);
+            // The category buttons (#588): the categories of the whole list, the chosen one from the selected filter.
+            var offered = SuggestionCategories.Offered(data.InitialSortedItemList, SqlCompletionSource.CategoryOf);
+            var chosen = data.SelectedFilters.Where(f => f.IsSelected).Select(f => SqlCompletionSource.CategoryOf(f.Filter)).FirstOrDefault(c => c.HasValue) ?? SuggestionCategory.All;
+            var category = SuggestionCategories.Effective(offered, chosen);
+            var inCategory = SuggestionCategories.Filter(data.InitialSortedItemList, category, SqlCompletionSource.CategoryOf);
+            var matches = ListOrdering.Filter(inCategory, typed, i => i.FilterText, loose, SqlCompletionSource.StaysFirst);
             var items = matches
                 .Select(i => new CompletionItemWithHighlight(i, Highlight(i, typed, loose)))
+                .ToImmutableArray();
+            var filters = offered.Where(c => c != SuggestionCategory.All)
+                .Select(c => new CompletionFilterWithState(SqlCompletionSource.CategoryFilters[c], isAvailable: true, isSelected: c == category))
                 .ToImmutableArray();
             var hard = session.Properties.TryGetProperty(SqlCompletionSource.HardSelectionKey, out bool hardValue) && hardValue;
             // Where a name of the user's own is probably typed (an alias) the selection stays soft even after a typed fragment matches, so Enter keeps
             // what was typed (#560); a firm selection there made `FROM sys.objects w` + Enter insert WHERE.
             var hint = hard ? UpdateSelectionHint.Selected : UpdateSelectionHint.SoftSelected;
-            var model = new FilteredCompletionModel(items, items.Length == 0 ? -1 : 0, data.SelectedFilters, hint, centerSelection: false, uniqueItem: null);
+            var model = new FilteredCompletionModel(items, items.Length == 0 ? -1 : 0, filters, hint, centerSelection: false, uniqueItem: null);
             return Task.FromResult(model);
         }
 
