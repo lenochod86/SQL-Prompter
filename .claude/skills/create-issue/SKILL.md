@@ -15,7 +15,7 @@ Turn what the user says (often in Czech, often with a screenshot) into one issue
 - **One problem, one issue.** If an earlier issue covers the topic: closed and fixed -> new follow-up issue that links it; open -> add a comment or update its body. A user correction to an existing issue goes into that issue (body update or comment), not into a new one.
 - **Check for duplicates first:** list open issues (`mcp__github__list_issues`) before creating.
 - **Do not invent SSMS behavior.** A guess about the cause goes under "Hypothesis (to be verified)". A wrong hypothesis the user corrects is replaced, and the user's correction is recorded as a comment.
-- Images cannot be uploaded with the tools. Describe the screenshot in the issue in words and tell the user to drag the image in by hand.
+- Images cannot be uploaded with the tools, and a later session could not read them from the issue anyway. Describe everything the screenshot shows that matters (the SQL, the list, the tooltip, the message text) in words in the issue, and do not ask the user to add the image.
 
 ## Before writing
 
@@ -61,4 +61,4 @@ Close an issue only when the user says so (state reason `completed`). When a par
 
 ## Reply to the user (Czech)
 
-Short recap: link, title, labels, assignee, the hypothesis (marked unverified), what the issue requires, what the user must do (e.g. send a log, drag in the images). Then ask whether there is anything else.
+Short recap: link, title, labels, assignee, the hypothesis (marked unverified), what the issue requires, what the user must do (e.g. send a log). Then ask whether there is anything else.
