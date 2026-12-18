@@ -98,8 +98,11 @@ namespace SqlPrompter.Core.Navigation
 
             if (token.Kind == TokenKind.Variable)
             {
+                // SSMS shows "local variable @x int" itself (verified in SSMS 22, #603), so the line is left out there; for a table variable SSMS shows
+                // only the name ("local variable @t @t"), so the columns of ours stay.
                 var declaration = Declaration(tokens, batch, token);
-                return declaration == null ? null : new HoverText(token.Start, (token.End - token.Start), declaration);
+                var tableVariable = declaration != null && declaration.StartsWith("Variable " + token.Text + ": TABLE", StringComparison.OrdinalIgnoreCase);
+                return declaration == null ? null : new HoverText(token.Start, (token.End - token.Start), declaration, linesInSsms: tableVariable ? 0 : 1);
             }
 
             if (!token.IsNamePart || (token.Kind == TokenKind.Word && (Keywords.IsReserved(token.Text) || token.Text.StartsWith("#", StringComparison.Ordinal))))
