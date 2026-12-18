@@ -95,6 +95,11 @@ namespace SqlPrompter.Core.Analysis
                         {
                             state.SawSelect = true;
                         }
+                        else if (state.Head == "INSERT" && !state.SawSelect && (word == "EXEC" || word == "EXECUTE" || word == "VALUES"))
+                        {
+                            // INSERT ... EXEC proc and INSERT ... VALUES (...) have their source: a SELECT or EXEC after it is the next statement (#604).
+                            state.SawSource = true;
+                        }
 
                         if (state.Head == "WITH" && !state.CteMainSeen && Dml.Contains(word))
                         {
@@ -164,7 +169,7 @@ namespace SqlPrompter.Core.Analysis
                         return false;
                     }
 
-                    if (head == "INSERT" && !state.SawSelect)
+                    if (head == "INSERT" && !state.SawSelect && !state.SawSource)
                     {
                         return false;
                     }
@@ -210,7 +215,7 @@ namespace SqlPrompter.Core.Analysis
 
                 case "EXEC":
                 case "EXECUTE":
-                    if (head == "INSERT" && !state.SawSelect)
+                    if (head == "INSERT" && !state.SawSelect && !state.SawSource)
                     {
                         return false;
                     }
@@ -257,6 +262,9 @@ namespace SqlPrompter.Core.Analysis
             public string ObjectType;
 
             public bool SawSelect;
+
+            /// <summary>An INSERT has taken its rows from EXEC or VALUES.</summary>
+            public bool SawSource;
 
             public bool CteMainSeen;
 
