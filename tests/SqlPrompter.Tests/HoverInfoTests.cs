@@ -50,6 +50,17 @@ namespace SqlPrompter.Tests
         }
 
         [Fact]
+        public void SsmsShowsTheTypeOfAScalarVariableButNotTheColumnsOfATableVariable()
+        {
+            // SSMS 22 shows "local variable @b int" itself, and only "local variable @t @t" for a table variable (#603).
+            var sql = "DECLARE @a int, @b int; DECLARE @t TABLE (ColA int); SELECT @a = ColA, @b = ColA FROM @t";
+            Assert.Equal(1, HoverInfo.At(sql, sql.LastIndexOf("@b", System.StringComparison.Ordinal) + 1, SampleDatabase()).LinesInSsms);
+            var table = HoverInfo.At(sql, sql.LastIndexOf("@t", System.StringComparison.Ordinal) + 1, SampleDatabase());
+            Assert.Equal(0, table.LinesInSsms);
+            Assert.Equal("Variable @t: TABLE (ColA int)", table.Text);
+        }
+
+        [Fact]
         public void KeywordsNumbersAndUnknownNamesShowNothing()
         {
             Assert.Null(Hover("SEL|ECT 1 FROM dbo.Users"));

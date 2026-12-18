@@ -103,6 +103,12 @@ namespace SqlPrompter.Ssms
                 var lines = text.Length == 0
                     ? new System.Collections.Generic.List<object>()
                     : text.Split('\n').Select(l => (object)new ClassifiedTextElement(new ClassifiedTextRun("natural language", l))).ToList();
+                if (lines.Count == 0 && info.DocumentationUrl == null && info.DescriptionObject == null)
+                {
+                    // A local variable: SSMS shows its type itself (#603).
+                    return null;
+                }
+
                 if (info.DocumentationUrl != null)
                 {
                     // A built-in function (#585): a link to its documentation, opened in the browser only when clicked.
