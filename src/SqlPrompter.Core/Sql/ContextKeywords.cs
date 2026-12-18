@@ -21,7 +21,8 @@ namespace SqlPrompter.Core.Sql
         public static readonly IReadOnlyList<string> TableHints = new[]
         {
             "NOLOCK", "READPAST", "UPDLOCK", "ROWLOCK", "HOLDLOCK", "TABLOCK", "TABLOCKX", "XLOCK", "PAGLOCK", "NOWAIT", "READUNCOMMITTED",
-            "READCOMMITTED", "REPEATABLEREAD", "SERIALIZABLE", "FORCESEEK", "FORCESCAN", "NOEXPAND", "INDEX", "SNAPSHOT", "READCOMMITTEDLOCK", "NOWAIT",
+            "READCOMMITTED", "REPEATABLEREAD", "SERIALIZABLE", "FORCESEEK", "FORCESCAN", "NOEXPAND", "INDEX", "SNAPSHOT", "READCOMMITTEDLOCK",
+            "KEEPIDENTITY", "KEEPDEFAULTS", "IGNORE_CONSTRAINTS", "IGNORE_TRIGGERS", "SPATIAL_WINDOW_MAX_CELLS",
         };
 
         public static readonly IReadOnlyList<string> QueryHints = new[]
@@ -29,6 +30,7 @@ namespace SqlPrompter.Core.Sql
             "RECOMPILE", "MAXDOP", "OPTIMIZE", "UNKNOWN", "HASH", "ORDER", "GROUP", "LOOP", "MERGE", "CONCAT", "UNION", "JOIN", "FORCE", "USE", "HINT",
             "MAXRECURSION", "FAST", "KEEP", "KEEPFIXED", "PLAN", "EXPAND", "VIEWS", "ROBUST", "NO_PERFORMANCE_SPOOL", "QUERYTRACEON", "FORCE", "EXTERNALPUSHDOWN",
             "DISABLE_OPTIMIZED_PLAN_FORCING", "PARAMETERIZATION", "SIMPLE", "FORCED", "LABEL", "TABLE", "XML", "PARAMETER", "SNIFFING",
+            "MAX_GRANT_PERCENT", "MIN_GRANT_PERCENT", "IGNORE_NONCLUSTERED_COLUMNSTORE_INDEX",
         };
 
         /// <summary>The global functions (<c>@@ROWCOUNT</c>), with the two at signs.</summary>
