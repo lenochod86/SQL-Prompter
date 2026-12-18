@@ -23,6 +23,9 @@ namespace SqlPrompter.Core.Analysis
             Having,
             OrderBy,
             Set,
+
+            /// <summary>The arguments of a table-valued function in FROM, JOIN or APPLY (#605).</summary>
+            FunctionArguments,
             Other,
         }
 
@@ -355,6 +358,16 @@ namespace SqlPrompter.Core.Analysis
             }
 
             var sources = CollectSources(structure, scopes);
+            var applied = false;
+            var tableFunction = clauseState.Clause == Clause.From ? TableFunctionAt(structure, block, nameStart, clauseState.InFrom, out applied) : -1;
+            if (tableFunction >= 0)
+            {
+                // dbo.fn(|) in FROM, JOIN or APPLY: an expression. After APPLY it sees the sources before it; in FROM and JOIN only those of the
+                // outer query, as SQL Server binds them (#605).
+                clauseState.Clause = Clause.FunctionArguments;
+                sources = sources.Where(src => src.ScopeLevel > 0 || (applied && src.TokenIndex >= 0 && src.TokenIndex < tableFunction)).ToList();
+            }
+
             if (sources.Count == 0 && IndexDdl.IndexKeyword(tokens, statementStart) >= 0 && tokens[statementStart].IsWord("CREATE"))
             {
                 // The filter predicate of CREATE INDEX: the columns of the table the index is on.
@@ -437,6 +450,7 @@ namespace SqlPrompter.Core.Analysis
 
             var expression = Make(ContextKind.Expression);
             expression.Sources = sources;
+            expression.InTableFunctionArguments = tableFunction >= 0;
             expression.SoftSelection = operandBefore;
             expression.ApplyPosition(position, operandBefore || anchor.IsWord("END") || anchor.IsWord("ASC") || anchor.IsWord("DESC"));
             // OVER after a ranking function is the only thing that fits: it stays preselected.
@@ -1013,6 +1027,45 @@ namespace SqlPrompter.Core.Analysis
             }
         }
 
+        /// <summary>
+        /// The position is in the arguments of a table-valued function in FROM, JOIN, APPLY or after a comma in FROM: returns the index of the
+        /// first part of the function's name, otherwise -1. <paramref name="applied"/> tells that APPLY precedes the function (#605).
+        /// </summary>
+        private static int TableFunctionAt(Structure s, Scope block, int position, bool inFrom, out bool applied)
+        {
+            applied = false;
+            var tokens = s.Tokens;
+            for (var open = Math.Min(position, s.StatementEnd) - 1; open > block.Start; open--)
+            {
+                if (tokens[open].Kind != TokenKind.OpenParen || s.Depth[open] != block.Depth || (s.Match[open] >= 0 && s.Match[open] < position))
+                {
+                    continue;
+                }
+
+                var first = open - 1;
+                if (!tokens[first].IsNamePart)
+                {
+                    return -1;
+                }
+
+                while (first - 2 >= block.Start && tokens[first - 1].Kind == TokenKind.Dot && tokens[first - 2].IsNamePart)
+                {
+                    first -= 2;
+                }
+
+                if (first - 1 < block.Start)
+                {
+                    return -1;
+                }
+
+                var before = tokens[first - 1];
+                applied = before.IsWord("APPLY");
+                return applied || before.IsWord("FROM") || before.IsWord("JOIN") || (before.Kind == TokenKind.Comma && inFrom) ? first : -1;
+            }
+
+            return -1;
+        }
+
         private static bool IsExpressionClause(Clause clause)
         {
             switch (clause)
@@ -1024,6 +1077,7 @@ namespace SqlPrompter.Core.Analysis
                 case Clause.Having:
                 case Clause.OrderBy:
                 case Clause.Set:
+                case Clause.FunctionArguments:
                     return true;
                 default:
                     return false;
