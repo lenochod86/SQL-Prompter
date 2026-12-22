@@ -83,7 +83,17 @@ namespace SqlPrompter.Ssms
                     DarkTitleBar(form, palette);
                 }
 
-                Watch(form, Refresh);
+                void Added(Control control)
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    // Only the new part: the rest has its colors, and setting them again on a window with hundreds of controls takes half a second (#610).
+                    var palette = Current();
+                    latest = palette;
+                    One(control, palette);
+                    Tree(control, palette);
+                }
+
+                Watch(form, Added);
                 Refresh();
                 VSColorTheme.ThemeChanged += OnThemeChanged;
                 form.Disposed += (s, e) => VSColorTheme.ThemeChanged -= OnThemeChanged;
@@ -105,16 +115,16 @@ namespace SqlPrompter.Ssms
         }
 
         /// <summary>A control added later (to the form or to any control in it) gets the colors as well.</summary>
-        private static void Watch(Control control, Action refresh)
+        private static void Watch(Control control, Action<Control> added)
         {
             control.ControlAdded += (s, e) =>
             {
-                Watch(e.Control, refresh);
-                refresh();
+                Watch(e.Control, added);
+                added(e.Control);
             };
             foreach (Control child in control.Controls)
             {
-                Watch(child, refresh);
+                Watch(child, added);
             }
         }
 

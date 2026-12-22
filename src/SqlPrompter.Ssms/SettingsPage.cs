@@ -20,6 +20,8 @@ namespace SqlPrompter.Ssms
         private readonly List<Action> commits = new List<Action>();
         private readonly List<Action> enablers = new List<Action>();
         private readonly List<Func<IEnumerable<string>>> validators = new List<Func<IEnumerable<string>>>();
+        private readonly string intro;
+        private readonly Action<SettingsPage> build;
         private bool loading;
         private FormatPreview previewBox;
         private Func<string> previewText;
@@ -28,8 +30,11 @@ namespace SqlPrompter.Ssms
         private Func<string> previewNote;
         private Label previewNoteLabel;
 
-        public SettingsPage(string title, string intro = null)
+        /// <param name="build">Adds the options; it runs when the page is shown for the first time (<see cref="EnsureLoaded"/>). Null: the caller adds them right away.</param>
+        public SettingsPage(string title, string intro = null, Action<SettingsPage> build = null)
         {
+            this.build = build;
+            this.intro = intro;
             Dock = DockStyle.Fill;
             Title = title;
             // The flow sizes itself to its content (so the scroll range is exactly its height, bottom padding included) and the panel around it scrolls (#356).
@@ -45,14 +50,58 @@ namespace SqlPrompter.Ssms
             };
             scroller.Controls.Add(flow);
             Controls.Add(scroller);
-            flow.Controls.Add(new Label { Text = title, AutoSize = true, Font = new Font(Font.FontFamily, Font.Size + 4, FontStyle.Bold), Margin = new Padding(0, 0, 0, 4) });
+            if (build == null)
+            {
+                AddTitle();
+                IsLoaded = true;
+            }
+        }
+
+        public string Title { get; }
+
+        /// <summary>The controls exist (the page was shown at least once).</summary>
+        public bool IsLoaded { get; private set; }
+
+        /// <summary>Creates the controls and loads them from the working copy, once.</summary>
+        public void EnsureLoaded()
+        {
+            if (IsLoaded)
+            {
+                return;
+            }
+
+            // One layout at the end: laying the column out again after every added control took seconds on the long pages (#610).
+            WithOneLayout(() =>
+            {
+                AddTitle();
+                build(this);
+                IsLoaded = true;
+                Reload();
+            });
+        }
+
+        /// <summary>Runs <paramref name="change"/> (showing the page, theming it) with a single layout of the column at the end.</summary>
+        public void WithOneLayout(Action change)
+        {
+            flow.SuspendLayout();
+            try
+            {
+                change();
+            }
+            finally
+            {
+                flow.ResumeLayout(true);
+            }
+        }
+
+        private void AddTitle()
+        {
+            flow.Controls.Add(new Label { Text = Title, AutoSize = true, Font = new Font(Font.FontFamily, Font.Size + 4, FontStyle.Bold), Margin = new Padding(0, 0, 0, 4) });
             if (intro != null)
             {
                 Help(intro, 0);
             }
         }
-
-        public string Title { get; }
 
         /// <summary>Loads every control from the working copy.</summary>
         public void Reload()

@@ -273,8 +273,11 @@ namespace SqlPrompter.Ssms
             ThreadHelper.ThrowIfNotOnUIThread();
             try
             {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 using (var window = new SettingsWindow(page))
                 {
+                    // Posted behind the first paint, so the time is what the user waits (#610).
+                    window.Shown += (s, e) => window.BeginInvoke(new Action(() => Log.Write("Settings window opened in " + watch.ElapsedMilliseconds + " ms.")));
                     window.ShowDialog(new MainWindowOwner());
                 }
             }
