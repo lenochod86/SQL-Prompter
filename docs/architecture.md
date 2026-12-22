@@ -827,3 +827,15 @@ Not decided by the state (stay enabled): whether the statement at the caret is a
 - `PopupPlacement.PlaceHorizontal` puts the list at the caret, moved left when it would cross the right edge of the work area of the monitor of the caret, and the description to its right, or to its left when it does not fit there and there is more room on the left. The width of the description is measured again when its content changes.
 - The same scaling moved the list over the caret line (#567): the vertical placement of #501 took the line bounds times the zoom and WPF scaled them again, so below 100 % the list covered the line (the more, the lower the line) and above 100 % it moved away from it. The vertical offsets of the list and the description are divided by the zoom as well. Verified in SSMS 22.11 at 93 % (a line in the middle: the list right below it; the last visible line: the list above it), at 100 % and at 150 % (the first, a middle and the last visible line).
 - Verified at 93 %, 100 % and 150 %, on the right edge of the screen (the description goes to the left of the list), in the dark and the light theme. Not verified: monitors with different scaling.
+
+### Opening time of the settings window (#610)
+
+**Measured in SSMS 22.11** (time from the command to the painted window): before, 7.6 to 8.5 s, of which 7.5 to 8.3 s went into building the controls of all groups; loading the values took 1 to 40 ms and theming 6 to 15 ms. The `FlowLayoutPanel` of a page was laid out again after every added control. After (VSIX 0.200.187): 90 to 140 ms, for the first and for a repeated opening. The log says "Settings window opened in N ms." at every opening.
+
+- `SettingsPage` takes a `build` action and runs it, with a single layout at the end (`WithOneLayout`), when the group is shown for the first time (`EnsureLoaded`).
+- A group that was never shown has no controls: Apply and OK skip it, so its values stay as they are in the working copy; an import reloads only the groups with controls. An error in the saved coloring rules is reported only when the Coloring group was shown.
+- The pages stay in the window and are shown and hidden. A new page is added hidden, so the theme is applied before the windows of its controls exist.
+- `WinFormsTheme` colors only an added control and its children, not the whole window again (that took about 450 ms with the Code analysis group loaded). This holds for every themed window.
+- The first switch to a group takes 25 to 130 ms, to Code analysis (the longest) about 450 ms (1.6 s before the last two changes) and about 50 ms when it is shown again.
+
+Verified in SSMS 22.11: every group in the dark theme (pictures equal to those of the old code, except Code analysis, whose old picture was caught half painted), Completion, Connections, Code analysis and Coloring in the light theme, the formatting styles window in both; OK with only the first group shown and with all of them shown leaves the settings unchanged, changes in two groups survive switching and are saved, Cancel drops them. Not verified: a theme change while the window is open, an import in the window, other scaling than 100 %.
